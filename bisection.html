@@ -315,24 +315,13 @@ dialog .btn{font-size:14px;padding:10px 16px}
 .radicand{border-top:max(1px,.029em) solid currentColor;margin-left:-.055em;padding:0 .07em}
 .abs-bars{display:inline-block;border-left:max(1px,.031em) solid currentColor;border-right:max(1px,.031em) solid currentColor;padding:0 .085em;line-height:1.02}
 .custom-form{display:inline-block;vertical-align:middle}
-#edit-tools{display:flex;align-items:center;gap:2px;border:1px solid #d4d1ca;padding:2px 3px;background:white;border-radius:6px;flex:none}
-#edit-tools button{font:20px/1 var(--math);background:transparent;padding:0;color:#272725;border:0;border-radius:3px;min-width:41px;height:32px}
-#edit-tools button+button{border-left:1px solid #e1ded7}
-#edit-tools button:hover{background:#f1ece5}
-#edit-tools .frac{font:14px/.7 var(--math)}
-#edit-tools .num{border-bottom-width:1px;padding:.05em .23em .16em}
-#edit-tools .den{padding:.12em .23em .04em}
-#edit-tools sup{font-size:.65em}
 #draft-error:empty{display:none}
 #draft-error{font:13px/1.25 var(--ui);color:#903628;text-align:center}
-#edit-area.has-error #edit-tools{display:none}
 #target-input[aria-invalid=true],#formula-field:has([aria-invalid=true]){border-color:var(--accent);background:#fff6f1}
 
 
 #edit-area{width:100%;height:178px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-bottom:16px}
 #editor.customising{width:550px}
-#edit-tools{max-width:100%}
-#edit-tools button{min-width:clamp(27px,8vw,52px)}
 #draft-line{font-size:40px}
 #math-preview.all-selected{background:#eae2d9;box-shadow:0 0 0 .045em #eae2d9}
 #math-preview.all-selected .selected-part{background:transparent}
@@ -383,7 +372,6 @@ dialog .btn{font-size:14px;padding:10px 16px}
  #modes button{font-size:11px;padding:0 5px}
  .brand .mark{display:none}
 }
-#edit-area.has-error #edit-tools{display:flex}
 #formula-field:not(:focus-within) .stop.insertion:after{display:none}
 #formula-field:not(:focus-within){border-color:#bcb9b0;box-shadow:none}
 /* A separate column carries the bounds, independent of the chosen maths font. */
@@ -792,17 +780,138 @@ dialog{border-color:#b0c7d5}
 #math-preview.all-selected{background:var(--pale);box-shadow:0 0 0 .045em var(--pale)}
 #invalid,#draft-error,.hint.warn{color:#a13727}
 
-#function-menu:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0 0 14px}
-#function-menu button,#edit-tools #more-functions{color:#16436a}
-#function-menu button{border:1px solid #c5d5e1;background:#fff;font:18px/1.35 var(--math);padding:4px 1px;border-radius:4px}
-#function-menu button:hover,#function-menu button:focus-visible,#edit-tools #more-functions[aria-expanded=true]{background:#e6effc}
-#editor #invalid{padding:10px 12px;background:#fff6e2;color:#67481a;border-left:3px solid #ac7822;font-size:15px}
-#invalid strong{display:block;margin-bottom:2px;color:#603c10}
-#edit-area.has-error{height:210px}
-#edit-tools{justify-content:center;max-width:100%}
-#edit-tools button{min-width:clamp(28px,8.3vw,52px)}
-#editor #math-preview sup:has(.frac),.custom-form sup:has(.frac){display:inline-block;vertical-align:.85em;line-height:1}
+/* The custom question stays in view while the two keyboards switch in place. */
+#editor.customising{
+ --pad-gap:clamp(5px,.85vw,9px);--pad-side:clamp(11px,2vw,22px);
+ --key-height:clamp(43px,7.2dvh,60px);
+ width:min(784px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 22px);
+ border:1px solid #c7d6e3;border-radius:16px;padding:0;overflow:auto;
+ color:var(--navy);background:white;box-shadow:0 20px 65px #0a213938;
+}
+#editor::backdrop{background:#102a4440}
+#editor header{padding:15px var(--pad-side) 0;margin:0}
+#editor h2{font:700 23px/1.15 var(--ui-title);letter-spacing:-.02em}
+#editor .dismiss{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;color:#405974;font:27px/1 var(--ui)}
+#editor .dismiss:hover{background:#edf3f8}
+#editor #edit-area{height:auto;margin:0;padding:0 var(--pad-side) 16px;gap:8px}
+#draft-viewport{height:clamp(110px,18dvh,162px);flex:none}
+#draft-line{font-size:clamp(34px,5.4vw,48px);padding:5px 6px;gap:.24em}
+#fn-prefix{color:#334b65}
+#editor #formula-field{border:0;border-radius:4px;padding:.07em .08em;min-width:1.25em;min-height:1.3em;box-shadow:none}
+#math-preview .stop.insertion:after{display:block;background:var(--accent);width:2px}
+#editor #math-preview .selected-part{background:#dcedfa}
+#editor #math-preview.all-selected{background:#e4effb;box-shadow:0 0 0 .065em #e4effb;border-radius:2px}
+#editor #math-preview.all-selected .selected-part{background:none}
+#math-preview .hole{border:1.6px dashed #7f99ae;border-radius:3px;width:.75em;min-width:.75em;vertical-align:-.04em}
+#math-preview .hole:has(.insertion){background:var(--ice);border-color:var(--accent)}
+#math-preview sup:has(.frac),.custom-form sup:has(.frac){display:inline-block;vertical-align:.85em;line-height:1}
 #math-preview .frac .num,#math-preview .frac .den{line-height:1.12}
+#math-preview .index,.custom-form .index{font-size:.54em;display:inline-block;vertical-align:.95em;margin-right:-.28em;min-width:.58em}
+#math-preview .log-base,.custom-form .log-base{display:inline-block;vertical-align:-.32em;font-size:.62em;line-height:1.05;margin:0 .04em}
+#editor #invalid{width:100%;padding:9px 14px;margin:0;background:#fff6e2;color:#67481a;border-left:3px solid #ac7822;font-size:15px;line-height:1.35}
+#invalid strong{margin-right:.55em;color:#603c10}
+#draft-error{font-size:15px}
+#math-pad{padding:10px var(--pad-side) 19px;background:#edf2f7;border-top:1px solid #dde7ef;user-select:none;-webkit-user-select:none}
+#math-pad button{display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;outline-offset:0;padding:0;color:var(--navy);position:relative}
+#math-pad button:focus-visible{outline:2px solid #1269ab}
+#math-pad svg{fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;width:1.12em;height:1.12em;pointer-events:none}
+.pad-bar,#pad-tabs,#pad-actions{display:flex;align-items:center;gap:4px}
+.pad-bar{margin:0 0 10px;min-height:40px}
+#pad-actions{margin-left:auto}
+#math-pad .pad-bar button{background:none;min-width:40px;height:37px;padding:0 10px;border-radius:20px;font:500 18px/1 var(--ui)}
+#math-pad #pad-tabs button{font-size:20px;min-width:66px}
+#math-pad #pad-tabs button[aria-pressed=true]{background:#c7e8e5;color:#045d58;font-weight:600}
+#math-pad #pad-actions [data-type=clear]{font:600 15px/1 var(--ui);padding-inline:12px}
+#pad-actions button:disabled{opacity:.28}
+#pad-unit{font:600 11px/1 var(--ui);color:#5d7085;letter-spacing:.06em;margin-left:10px}
+#math-pad #edit-tools{display:grid;gap:var(--pad-gap);width:100%;grid-template-columns:repeat(3,minmax(0,1.42fr)) calc(var(--pad-gap) * .45) repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,var(--key-height));padding:0;background:transparent;border:0}
+#math-pad #edit-tools button{height:100%;min-width:0;min-height:0;border:none;background:#fff;border-radius:9px;font:500 clamp(20px,2.3vw,25px)/1 var(--ui);box-shadow:0 1px 1px #193b5912}
+#math-pad #edit-tools button.pad-math{font:clamp(23px,2.6vw,29px)/1 var(--math)}
+#math-pad #edit-tools button.pad-fn{font-size:clamp(19px,2.2vw,24px)}
+#math-pad #edit-tools button.pad-action{background:#dce5ef}
+#math-pad #edit-tools #apply-function{background:var(--accent);color:white;gap:10px;font:600 17px/1.1 var(--ui)}
+#apply-function svg{width:1.2em}
+#edit-tools .pad-face{display:inline-block;white-space:nowrap;line-height:1;pointer-events:none}
+#edit-tools .pad-face sup,#edit-tools .pad-face sub{font:500 .64em/0 var(--ui)}
+#edit-tools .pad-face sup{vertical-align:.55em}
+#edit-tools .pad-face .key-box{display:inline-block;width:.65em;height:.72em;border:1.6px dotted currentColor;border-radius:1px;vertical-align:-.02em}
+#edit-tools .pad-face .radicand{display:inline-flex;align-items:center;padding:.02em .04em 0}
+#edit-tools .pad-face .radicand .key-box{font-size:.79em}
+#edit-tools .pad-face .frac{display:inline-flex;flex-direction:column;vertical-align:middle;align-items:center;gap:.12em;font-size:.64em}
+#edit-tools .pad-face .frac .num{border-bottom:1.6px solid currentColor;padding:0 .18em .12em;line-height:0}
+#edit-tools .pad-face .frac .den{line-height:0;padding:0}
+#edit-tools .key-index{vertical-align:.9em;font-size:.53em;margin-right:-.24em}
+@media(hover:hover){
+ #math-pad #edit-tools button:hover,#math-pad .pad-bar button:enabled:hover{background:#d9eaf9}
+ #math-pad #edit-tools #apply-function:hover{background:#005e59}
+}
+#math-pad #edit-tools button:enabled:active,#math-pad .pad-bar button:enabled:active{filter:brightness(.93);transform:translateY(1px)}
+@media(max-width:620px){
+ #editor.customising{--pad-gap:5px;--pad-side:10px;--key-height:clamp(44px,6.5dvh,54px);width:calc(100vw - 12px);border-radius:13px}
+ #editor header{padding:10px 11px 0 15px}
+ #editor h2{font-size:21px}
+ #editor #edit-area{padding-bottom:12px}
+ #draft-viewport{height:clamp(96px,16dvh,136px)}
+ #math-pad{padding-block:7px 12px}
+ .pad-bar{margin-bottom:6px}
+ #math-pad #edit-tools{grid-template-columns:repeat(3,minmax(0,1.27fr)) 0 repeat(4,minmax(0,1fr))}
+ #math-pad #edit-tools button{font-size:clamp(16px,5vw,22px);border-radius:6px}
+ #math-pad #edit-tools button.pad-math{font-size:clamp(17px,5.4vw,24px)}
+ #math-pad #edit-tools button.pad-fn{font-size:clamp(13px,3.85vw,19px)}
+ #math-pad #pad-tabs button{font-size:17px;min-width:49px}
+ #math-pad .pad-bar button{height:36px;min-width:34px;padding-inline:7px}
+ #math-pad #pad-actions [data-type=clear]{padding-inline:7px;font-size:14px}
+ #math-pad #edit-tools #apply-function{font-size:clamp(12px,3.6vw,16px);gap:4px}
+ #apply-function svg{display:none}
+ #pad-unit{font-size:10px;margin-left:5px}
+ #editor #invalid,#draft-error{font-size:14px}
+}
+@media(max-height:520px){
+ #editor.customising{--key-height:clamp(33px,10.7dvh,49px);--pad-gap:4px;width:min(710px,calc(100vw - 22px));max-height:calc(100dvh - 6px)}
+ #editor header{padding-top:3px}
+ #editor h2{font-size:18px}
+ #editor #edit-area{padding-bottom:6px}
+ #draft-viewport{height:clamp(55px,20dvh,86px)}
+ #math-pad{padding-block:3px 7px}
+ .pad-bar{min-height:30px;margin-bottom:4px}
+ #math-pad .pad-bar button{height:30px}
+ #math-pad #edit-tools button{font-size:19px}
+ #math-pad #edit-tools button.pad-math{font-size:21px}
+ #math-pad #edit-tools button.pad-fn{font-size:17px}
+}
+@media(max-height:450px){
+ #editor.customising:has(#invalid:not([hidden]),#draft-error:not(:empty)){--key-height:clamp(32px,9.4dvh,41px)}
+ #editor:has(#invalid:not([hidden]),#draft-error:not(:empty)) #draft-viewport{height:clamp(48px,16dvh,67px)}
+ #editor #invalid{font-size:13px;padding:5px 10px;line-height:1.2}
+ #editor:has(#invalid:not([hidden]),#draft-error:not(:empty)) #edit-area{gap:2px;padding-bottom:3px}
+}
+#lab #curve{font:600 14px/1.2 var(--ui);color:var(--blue);border-color:#acbfd2;padding:6px 11px;min-width:120px;text-align:center;flex:none}
+#lab #curve[aria-pressed=true]{color:var(--accent);background:var(--ice);border-color:#86bdb6}
+#graph-check{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,28px);font:15px/1.1 var(--ui);color:#42576c;font-variant-numeric:tabular-nums}
+#graph-check b{font:600 1.12em/1.1 var(--math);color:#944909}
+.b-bar:has(#graph-check:not([hidden])) .b-trace,.b-bar:has(#graph-check:not([hidden])) #width-label{display:none}
+.b-bar:has(#graph-check:not([hidden])) #curve{margin-left:0}
+#pairs{min-width:0;max-width:26%;text-overflow:ellipsis}
+.experiment{container-type:inline-size}
+@container(max-width:700px){
+ #graph-check{font-size:13px;gap:0;flex-direction:column;align-items:start}
+ #lab #curve{min-width:98px;font-size:12px;padding:5px 6px}
+ .b-bar{gap:7px}
+ .b-bar:has(#pairs:not([hidden])) #width-label{display:none}
+}
+@container(max-width:495px){
+ .b-bar:has(#graph-check:not([hidden])) #round,.b-bar:has(#pairs:not([hidden])) .b-trace{display:none}
+ #graph-check{font-size:12px;line-height:1.15}
+ #lab #curve{min-width:88px;font-size:12px;padding:5px 5px}
+ #pairs{max-width:25%}
+ .b-bar:has(#pairs:not([hidden])) #graph-check span+span{display:none}
+}
+@media(max-width:750px){.experiment #plot{flex:1 1 0;height:auto;min-height:142px}.b-bar{padding-bottom:0}}
+@container(max-width:410px){
+ #width-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #lab:not(.searching) .b-bar:has(#graph-check[hidden]) .b-trace{max-width:20px}
+ .b-bar:has(#pairs:not([hidden])) #pairs{max-width:27%}
+}
 </style>
 </head>
 <body>
@@ -832,7 +941,8 @@ dialog{border-color:#b0c7d5}
         <div class="b-trace" title="Current interval within the starting interval"><span id="trace"></span></div>
         <span id="width-label"></span>
         <select id="pairs" aria-label="Choose an interval" hidden></select>
-        <button id="curve" class="btn" hidden>Show curve</button>
+        <span id="graph-check" hidden aria-live="polite"></span>
+        <button id="curve" class="btn" aria-pressed="false" aria-controls="graph">Reveal graph</button>
         <button id="expand" title="Hide the calculator and enlarge the graph" class="btn">Expand</button>
       </div>
       <div id="plot">
@@ -875,34 +985,39 @@ dialog{border-color:#b0c7d5}
 </main>
 <dialog id="editor" aria-labelledby="edit-title">
  <form id="bound-form" novalidate>
-   <header><h2 id="edit-title">Custom question</h2><button type="button" class="dismiss" aria-label="Close editor">×</button></header>
-   <div id="edit-area" hidden>
-  <div id="draft-viewport">
-    <div id="draft-line">
-      <span id="fn-prefix"><i>f</i>(<i>x</i>) = </span>
-      <span id="formula-field">
-        <input type="text" id="math-input" aria-label="Function expression" aria-describedby="math-help" maxlength="150" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done">
-        <span id="math-preview" aria-hidden="true"></span>
-      </span>
-    </div>
-  </div>
-  <span class="sr-only" id="math-help">Type a function or an equation. Use / for division and ^ for powers. Use the functions menu for more symbols. Angles are in radians. Enter applies the question. Escape cancels.</span>
-  <div id="edit-tools" role="group" aria-label="Maths symbols">
-    <button type="button" data-type="x" aria-label="Variable x" title="Variable"><i>x</i></button>
-    <button type="button" data-type="fraction" aria-label="Insert fraction" title="Fraction (/)"><span class="frac"><span class="num">□</span><span class="den">□</span></span></button>
-    <button type="button" data-type="square" aria-label="Square" title="Square"><i>x</i><sup>2</sup></button>
-    <button type="button" data-type="power" aria-label="Insert power" title="Power (^)"><i>x</i><sup>□</sup></button>
-    <button type="button" data-type="sqrt" aria-label="Insert square root" title="Square root">√<span style="border-top:1px solid;font-size:.8em">□</span></button>
-    <button type="button" id="more-functions" aria-expanded="false" aria-controls="function-menu" aria-label="More functions and constants" title="More functions and constants">ƒ ▾</button>
-    <button type="button" data-type="abs"  aria-label="Insert absolute value" title="Absolute value">|<i>x</i>|</button>
-    <button type="button" data-type="pair" aria-label="Insert parentheses" title="Parentheses">( )</button>
-  </div>
-  <span id="draft-error" role="alert"></span>
-</div>
-   <div id="function-menu" role="group" aria-label="Functions and constants" hidden></div>
-   <p id="invalid" role="alert" hidden></p>
-   <p id="math-tip">Enter a function or equation such as <i>2ˣ = 5</i>. Choose <b>ƒ</b> for more functions. Angles are in radians.</p>
-   <footer><button type="button" id="cancel" class="btn">Cancel</button><button id="apply-function" type="submit" class="btn primary">Apply</button></footer>
+   <header>
+     <h2 id="edit-title">Custom question</h2>
+     <button type="button" class="dismiss" id="cancel" aria-label="Close editor" title="Cancel (Esc)">×</button>
+   </header>
+   <div id="edit-area">
+     <div id="draft-viewport">
+       <div id="draft-line">
+         <span id="fn-prefix"><i>f</i>(<i>x</i>) = </span>
+         <span id="formula-field">
+           <input type="text" inputmode="none" id="math-input" aria-label="Function expression" aria-describedby="math-help draft-error" maxlength="150" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done">
+           <span id="math-preview" aria-hidden="true"></span>
+         </span>
+       </div>
+     </div>
+     <span class="sr-only" id="math-help">Type a function or equation in x. Use the arrows to move between boxes. Angles are in radians. Enter applies the question. Escape cancels.</span>
+     <span id="draft-error" role="alert"></span>
+     <p id="invalid" role="alert" hidden></p>
+   </div>
+   <section id="math-pad" aria-label="Maths keyboard">
+     <div class="pad-bar">
+       <div id="pad-tabs" role="group" aria-label="Keyboard layout">
+         <button type="button" id="numbers-tab" data-pad="digits" aria-pressed="false" aria-label="Numbers and operators">123</button>
+         <button type="button" id="functions-tab" data-pad="functions" aria-pressed="true" aria-label="Functions and constants">f(x)</button>
+       </div>
+       <span id="pad-unit" title="Angles are in radians">RAD</span>
+       <div id="pad-actions">
+         <button type="button" data-type="undo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2"/></svg></button>
+         <button type="button" data-type="redo" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2"/></svg></button>
+         <button type="button" data-type="clear" title="Clear expression">Clear</button>
+       </div>
+     </div>
+     <div id="edit-tools" role="group" aria-label="Maths keys"></div>
+   </section>
  </form>
 </dialog>
 <script>
@@ -916,10 +1031,10 @@ const setStatus=(s='')=>{$('status').textContent=s};
 const sub=i=>'<sub>'+i+'</sub>';
 const fractionHTML=(a,b)=>'<span class="frac"><span class="num">'+a+'</span><span class="den">'+b+'</span></span>';
 function detach(){current=null;$('quick').hidden=true}
-function polynomialOnly(){return model.k!=='/'}
+function polynomialOnly(){return model.k!=='/'||!!model.notation}
 function sourceParts(){
   const x=manual||null,mult='';
-  if(model.k==='/')return [mult+'('+linearMath(model.a,x)+')',linearMath(model.b,x)];
+  if(model.k==='/'&&!model.notation)return [mult+'('+linearMath(model.a,x)+')',linearMath(model.b,x)];
   return [mult+'('+linearMath(model,x)+')','']
 }
 function substitutionView(natural,flash){
@@ -966,8 +1081,12 @@ const functions=Object.freeze({
  sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,ln:Math.log,
  log:Math.log10,log10:Math.log10,log2:Math.log2
 });
-const functionName=/^(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|ln|log10|log2|log|exp)(?=\(|x)/;
-function fnLabel(name){return name==='log2'?'log₂':name==='log10'?'log₁₀':name}
+const functionName=/^(sqrt|cbrt|root|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|ln|log10|log2|log|exp)(?=\(|x)/;
+function fnLabel(name){return ({asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',log2:'log₂',log10:'log₁₀'})[name]||name}
+function indexedView(name,index,arg){
+ if(name==='root')return '<span class="index">'+index+'</span>'+radical(arg);
+ return 'log<span class="log-base">'+index+'</span>('+arg+')'
+}
 function usesX(t){return !!t&&(t.k==='x'||usesX(t.a)||usesX(t.b))}
 function compileMath(raw,layout=null){
  let src=cleanMath(raw),bar=false;
@@ -992,7 +1111,7 @@ function compileMath(raw,layout=null){
    while(i<src.length){
      const op=i,slash=pop('/'),explicit=slash||pop('*');
      if(!explicit&&!match('x')&&!match('(')&&!match('pi')&&!match('e')&&!functionName.test(src.slice(i)))break;
-     if(slash&&(i===src.length||match(')')))fail('Complete the denominator.');
+     if(slash&&!layout&&(i===src.length||match(')')))fail('Complete the denominator.');
      const b=unary(depth);
      if(slash){
        layout?.fractions.push({start,op,end:i});
@@ -1014,6 +1133,8 @@ function compileMath(raw,layout=null){
    return {k:'powExpr',a,b}
  }
  function atom(depth){
+   // Empty slots only exist in the preview. Submit still requires a complete expression.
+   if(layout&&(match(')')||match(',')||i===src.length))return {k:'num',v:'2'};
    if(pop('x'))return {k:'x'};
    if(pop('pi'))return {k:'pi'};
    const num=src.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
@@ -1024,13 +1145,27 @@ function compileMath(raw,layout=null){
    const name=src.slice(i).match(functionName)?.[1];
    if(name){
      i+=name.length;
-     if(pop('x'))return {k:name,a:{k:'x'}}
+     if(name!=='root'&&pop('x'))return {k:name,a:{k:'x'}}
    }else if(!match('exp')&&pop('e'))return {k:'e'};
    if(!pop('(')){
      if(match(')')||i===src.length||match('/'))fail('Complete the expression.');
      fail('Use x and the functions in the menu. Put function inputs in brackets, e.g. sin(x).')
    }
-   const a=sum(depth+1);
+   const start=i,a=sum(depth+1);
+   if(name==='root'||name==='log'&&match(',')){
+     if(!pop(','))fail('Enter the index and the expression, e.g. root(3,x).');
+     const b=sum(depth+1);
+     if(!pop(')'))fail('A closing parenthesis is missing.');
+     const v=valueOfTree(a,0);
+     if(!layout){
+       if(name==='root'&&(usesX(a)||!Number.isSafeInteger(v)||v<1))mathError('Use a positive whole number for the root index.',start);
+       if(name==='log'&&(usesX(a)||!Number.isFinite(v)||!(v>0)||v===1))mathError('The logarithm base must be positive and cannot be 1.',start)
+     }
+     // Keep index notation on screen and use the established arithmetic and interval checks.
+     return name==='log'
+       ?{k:'/',a:{k:'ln',a:b},b:{k:'ln',a},notation:name,index:a,arg:b}
+       :{k:'powExpr',a:b,b:{k:'/',a:{k:'num',v:'1'},b:a},notation:name,index:a,arg:b}
+   }
    if(!pop(')'))fail('A closing parenthesis is missing.');
    return {k:name||'group',a}
  }
@@ -1049,6 +1184,7 @@ function compileMath(raw,layout=null){
 }
 function linearMath(t,x=null,pretty=false){
  const walk=n=>linearMath(n,x,pretty);
+ if(t.notation)return t.notation+'('+walk(t.index)+','+walk(t.arg)+')';
  switch(t.k){
    case 'num':return t.v;
    case 'x':return x===null?'x':'('+x+')';
@@ -1064,6 +1200,7 @@ function linearMath(t,x=null,pretty=false){
 function radical(content,cube=false){return '<span class="radical"><span class="root-sign">'+(cube?'∛':'√')+'</span><span class="radicand">'+content+'</span></span>'}
 function mathView(t,slot=()=>'<span class="var">x</span>'){
  const walk=n=>mathView(n,slot);
+ if(t.notation)return indexedView(t.notation,walk(t.index),walk(t.arg));
  switch(t.k){
    case 'num':return escapeHtml(t.v);
    case 'x':return slot();
@@ -1288,23 +1425,24 @@ function enclosure(t,l,r){
  const v=t.k==='*'?[a*c,a*d,b*c,b*d]:[a/c,a/d,b/c,b/d];
  return [Math.min(...v),Math.max(...v)]
 }
-let drafting=false,editFocus='math-input',slashPos=-1,dragStart=null,preceding='',selectionBefore=0;
+let drafting=false,editFocus='math-input',dragStart=null,preceding='',selectionBefore=0,freshDraft=false;
+let draftStops=[],slotPairs=[],lastDraw=null;
+const namedGroup=/^(sqrt|cbrt|root|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)\(/;
 function drawDraft(){
  const input=$('math-input'),raw=input.value,view=$('math-preview');
- const first=Math.min(input.selectionStart,input.selectionEnd),last=Math.max(input.selectionStart,input.selectionEnd);
- const active=editFocus==='math-input';
+ const first=input.selectionStart,last=input.selectionEnd,active=editFocus==='math-input';
+ // A delayed selection event must not replace the slot under a fingertip.
+ const signature=JSON.stringify([raw,first,last,active]);
+ if(signature===lastDraw){fitDraft();return}
+ lastDraw=signature;
  $('fn-prefix').hidden=raw.includes('=');
  const layout={fractions:[],powers:new Map()};
- try{compileMath(raw,layout)}catch{
-   if(raw.startsWith('(')&&raw.includes(')/(')&&raw.endsWith(')')&&raw.indexOf('/')===raw.lastIndexOf('/'))
-     layout.fractions.push({start:0,op:raw.indexOf('/'),end:raw.length})
- }
- let used=new Set();
+ try{compileMath(raw,layout)}catch{}
+ const used=new Set();slotPairs=[];
  const stop=i=>{
    if(used.has(i))return '';
    used.add(i);
-   const blink=active&&i===first&&last===first;
-   return '<span class="stop'+(blink?' insertion':'')+'" data-stop="'+i+'"></span>'
+   return '<span class="stop" data-stop="'+i+'"></span>'
  };
  const char=(body,i)=>active&&first<=i&&i<last?'<span class="selected-part">'+body+'</span>':body;
  const groupEnd=(a,b)=>{
@@ -1312,67 +1450,89 @@ function drawDraft(){
    for(let i=a;i<b;i++){if(raw[i]==='(')d++;else if(raw[i]===')'&&!--d)return i}
    return b
  };
+ function contents(a,b){
+   return raw[a]==='('&&groupEnd(a,b)===b-1?[a+1,b-1]:[a,b]
+ }
  function draw(a,b,depth=0){
-   if(depth>12)return escapeHtml(raw.slice(a,b));
+   if(depth>22)return escapeHtml(raw.slice(a,b));
    if(a===b)return '<span class="hole">'+stop(a)+'</span>';
    const frac=layout.fractions.slice().reverse().find(f=>f.start===a&&f.end<=b);
    if(frac){
-     const {start,op,end}=frac;
-     if(slashPos===-1)slashPos=op;
-     const left=start===a?'':draw(a,start,depth+1);
-     const numerator=draw(start,op,depth+1),denominator=draw(op+1,end,depth+1);
-     const tail=end===b?'':draw(end,b,depth+1);
-     return left+'<span class="frac"><span class="num">'+numerator+'</span><span class="den">'+denominator+'</span></span>'+tail
+     const {op,end}=frac,top=contents(a,op),bottom=contents(op+1,end);
+     slotPairs.push([top,bottom]);
+     const begin=top[0]>a?stop(a):'';
+     const numerator=draw(...top,depth+1),denominator=draw(...bottom,depth+1);
+     const tail=end===b?stop(end):draw(end,b,depth+1);
+     return begin+'<span class="frac"><span class="num">'+numerator+'</span><span class="den">'+denominator+'</span></span>'+tail
    }
    let html='';
    for(let i=a;i<b;){
-     const c=raw[i];html+=stop(i);
      if(i>a&&layout.fractions.some(f=>f.start===i&&f.end<=b))return html+draw(i,b,depth+1);
-     const func=raw.slice(i,b).match(/^(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)\(/);
+     const c=raw[i];html+=stop(i);
+     const func=raw.slice(i,b).match(namedGroup);
      if(func||c==='('){
-       const open=i+(func?func[1].length:0),end=groupEnd(open,b);
-       const body=draw(open+1,end,depth+1);
-       const close=end<b?char(')',end):'<span class="missing">)</span>';
-       if(!func)html+=char('(',open)+body+close;
-       else if(func[1]==='sqrt'||func[1]==='cbrt')html+=radical(body,func[1]==='cbrt');
-       else if(func[1]==='abs')html+='<span class="abs-bars">'+body+'</span>';
-       else html+=char(fnLabel(func[1]),i)+char('(',open)+body+close;
+       const name=func?.[1],open=i+(name?.length||0),end=groupEnd(open,b);
+       let split=-1;
+       if(name==='log'||name==='root'){
+         for(let p=open+1;p<end;p++){
+           if(raw[p]==='(')p=groupEnd(p,end);
+           else if(raw[p]===','){split=p;break}
+         }
+       }
+       if(split>=0){
+         const index=[open+1,split],argument=[split+1,end];
+         slotPairs.push([index,argument]);
+         html+=indexedView(name,draw(...index,depth+1),draw(...argument,depth+1))
+       }else{
+         const body=draw(open+1,end,depth+1);
+         const close=end<b?char(')',end):'<span class="missing">)</span>';
+         if(!func)html+=char('(',open)+body+close;
+         else if(name==='sqrt'||name==='cbrt')html+=radical(body,name==='cbrt');
+         else if(name==='abs')html+='<span class="abs-bars">'+body+'</span>';
+         else html+=char(fnLabel(name),i)+char('(',open)+body+close
+       }
        i=Math.min(b,end+1);continue
      }
      if(raw.slice(i,i+2)==='pi'){html+=char('π',i);i+=2;continue}
      if(c==='^'){
-       const from=i+1,exp=raw.slice(from,b).match(/^[+-]?\d*/)[0];
+       const from=i+1,exp=raw.slice(from,b).match(/^[+-]?(?:[\d.]+|x|pi|e)?/)[0];
        let end=from+exp.length;
        if(raw[from]==='(')end=Math.min(b,groupEnd(from,b)+1);
        end=Math.min(b,layout.powers.get(from)??end);
-       html+='<sup>'+draw(from,end,depth+1)+'</sup>';
+       html+='<sup>'+draw(...contents(from,end),depth+1)+'</sup>';
        i=end;continue
      }
      const op=c==='-'?'−':c==='*'?'×':c==='/'?'÷':c;
-     const symbol=c==='x'?'<span class="var">x</span>':escapeHtml(op);
-     const space=i>0&&'+-*/='.includes(c)&&!'+-*/^('.includes(raw[i-1]);
+     const symbol=c==='x'||c==='e'?'<span class="var">'+c+'</span>':escapeHtml(op);
+     const space=i>0&&'+-*/='.includes(c)&&!'+-*/^(,'.includes(raw[i-1]);
      html+=char(space?'<span class="binary">'+symbol+'</span>':symbol,i);i++
    }
    return html+stop(b)
  }
- slashPos=-1;
  view.innerHTML=draw(0,raw.length);
+ draftStops=[...used].sort((a,b)=>a-b);
+ if(active&&first===last&&draftStops.length){
+   const pos=draftStops.reduce((a,b)=>Math.abs(b-first)<=Math.abs(a-first)?b:a);
+   view.querySelector('[data-stop="'+pos+'"]')?.classList.add('insertion')
+ }
  view.classList.toggle('all-selected',active&&first===0&&last===raw.length&&last>0);
  $('formula-field').classList.toggle('active',active);
  fitDraft()
 }
 function fitDraft(){
  if(!drafting)return;
- const area=$('edit-area'),line=$('draft-line');
+ const area=$('draft-viewport'),line=$('draft-line');
  line.style.fontSize='';
  const size=parseFloat(getComputedStyle(line).fontSize);
- const ratio=Math.min(1,(area.clientWidth-14)/Math.max(line.scrollWidth,1),(area.clientHeight-51)/Math.max(1,line.scrollHeight));
+ const ratio=Math.min(1,(area.clientWidth-14)/Math.max(line.scrollWidth,1),(area.clientHeight-8)/Math.max(1,line.scrollHeight));
  if(ratio<1)line.style.fontSize=Math.max(17,size*ratio)+'px';
  const mark=$('math-preview').querySelector('.insertion');
  if(mark){
    const viewport=$('draft-viewport'),a=viewport.getBoundingClientRect(),b=mark.getBoundingClientRect();
    if(b.right>a.right-8)viewport.scrollLeft+=b.right-a.right+14;
-   else if(b.left<a.left+8)viewport.scrollLeft-=a.left-b.left+14
+   else if(b.left<a.left+8)viewport.scrollLeft-=a.left-b.left+14;
+   if(b.bottom>a.bottom)viewport.scrollTop+=b.bottom-a.bottom+4;
+   else if(b.top<a.top)viewport.scrollTop-=a.top-b.top+4
  }
 }
 function chooseField(id,start,end=start){
@@ -1381,8 +1541,7 @@ function chooseField(id,start,end=start){
  drawDraft()
 }
 function clearDraftError(){
- confirmedDraft=null;$('apply-function').textContent='Apply';$('apply-function').disabled=false;
- $('math-tip').hidden=false;$('invalid').textContent='';
+ confirmedDraft=null;setApply('Apply');$('invalid').textContent='';
  $('draft-error').textContent='';
  $('edit-area').classList.remove('has-error');
  $('math-input').removeAttribute('aria-invalid');$('invalid').hidden=true;
@@ -1391,6 +1550,7 @@ function draftWarning(field,message,pos){
  clearDraftError();$(field).setAttribute('aria-invalid','true');
  $('draft-error').textContent=message;$('edit-area').classList.add('has-error');
  const at=pos===undefined?0:Math.min(pos,$(field).value.length);
+ if(message==='Fill in the highlighted box.')return chooseField(field,at);
  chooseField(field,at,pos===undefined?$(field).value.length:Math.min(at+1,$(field).value.length))
 }
 function nearestStop(e){
@@ -1406,7 +1566,7 @@ function nearestStop(e){
 const mathInput=$('math-input'),fieldBox=$('formula-field');
 fieldBox.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
- e.preventDefault();dragStart=nearestStop(e);
+ e.preventDefault();freshDraft=false;dragStart=nearestStop(e);
  fieldBox.setPointerCapture?.(e.pointerId);chooseField('math-input',dragStart)
 });
 fieldBox.addEventListener('pointermove',e=>{
@@ -1416,14 +1576,14 @@ fieldBox.addEventListener('pointermove',e=>{
 for(const type of ['pointerup','pointercancel','lostpointercapture'])fieldBox.addEventListener(type,()=>{dragStart=null});
 fieldBox.addEventListener('dblclick',()=>chooseField('math-input',0,mathInput.value.length));
 mathInput.addEventListener('focus',()=>{editFocus='math-input';drawDraft()});
-mathInput.addEventListener('beforeinput',()=>{preceding=mathInput.value;selectionBefore=mathInput.selectionStart});
+mathInput.addEventListener('beforeinput',()=>{saveEdit();preceding=mathInput.value;selectionBefore=mathInput.selectionStart});
 mathInput.addEventListener('input',e=>{
  clearDraftError();
  let pos=mathInput.selectionStart;
  const prev=mathInput.value,pretty=cleanMath(prev);
  pos=cleanMath(prev.slice(0,pos)).length;
  let value=pretty;
- if(e.data==='('&&e.inputType==='insertText'){
+ if(e.data==='('&&e.inputType==='insertText'&&pretty.length<mathInput.maxLength){
    value=pretty.slice(0,pos)+')'+pretty.slice(pos)
  }else if(e.data===')'&&preceding[selectionBefore]===')'&&pretty[pos]===')'){
    value=pretty.slice(0,pos)+pretty.slice(pos+1)
@@ -1432,75 +1592,190 @@ mathInput.addEventListener('input',e=>{
  drawDraft()
 });
 for(const type of ['keyup','select'])mathInput.addEventListener(type,()=>{if(drafting)drawDraft()});
+// Keep the text field as the single source of truth. Both keyboards share its selection.
+let past=[],future=[];
+function snapshot(){
+ return {text:mathInput.value,l:mathInput.selectionStart,r:mathInput.selectionEnd}
+}
+function syncHistory(){
+ for(const [key,stack] of [['undo',past],['redo',future]]){
+   $('pad-actions').querySelector('[data-type="'+key+'"]').disabled=!stack.length
+ }
+}
+function saveEdit(){
+ freshDraft=false;
+ const now=snapshot();
+ if(past.at(-1)?.text!==now.text)past.push(now);
+ if(past.length>100)past.shift();
+ future=[];syncHistory()
+}
+function restoreEdit(redo){
+ const from=redo?future:past,to=redo?past:future;
+ if(!from.length)return;
+ const item=from.pop();
+ to.push(snapshot());freshDraft=false;mathInput.value=item.text;
+ clearDraftError();chooseField('math-input',item.l,item.r);syncHistory()
+}
 function replaceText(input,txt,back=0){
  const l=input.selectionStart,r=input.selectionEnd;
- if(input.value.length-r+l+txt.length>input.maxLength)return;
- input.setRangeText(txt,l,r,'end');clearDraftError();
+ if(input.value.length-r+l+txt.length>input.maxLength){
+   $('draft-error').textContent='Use at most 150 characters.';return
+ }
+ saveEdit();input.setRangeText(txt,l,r,'end');clearDraftError();
  chooseField(input.id,l+txt.length-back)
 }
+function moveCaret(right){
+ const {text,l,r}=snapshot();
+ const next=right?draftStops.find(x=>x>r):draftStops.slice().reverse().find(x=>x<l);
+ freshDraft=false;
+ chooseField('math-input',l!==r?(right?r:l):(next??(right?text.length:0)))
+}
+function changeSlot(forward){
+ const {l,r}=snapshot();
+ const pairs=slotPairs.slice().reverse();
+ for(const pair of pairs){
+   const [from,to]=forward?pair:[pair[1],pair[0]];
+   if(l>=from[0]&&r<=from[1]){
+     freshDraft=false;chooseField('math-input',to[1]);return true
+   }
+ }
+ return false
+}
+function eraseDraft(){
+ const {text,l,r}=snapshot();
+ if(l!==r){replaceText(mathInput,'');return}
+ if(!l)return;
+ const left=text.slice(0,l),right=text.slice(l);
+ const cut=(start,end)=>{mathInput.setSelectionRange(start,end);replaceText(mathInput,'')};
+ // Remove an empty template in one press. Never leave fragments of a function name.
+ for(const token of ['()/()','log(,)','root(,)','10^()','e^()','^()']){
+   const start=Math.max(0,l-token.length+1);
+   const at=text.indexOf(token,start);
+   if(at>=0&&at<l&&at+token.length>=r)return cut(at,at+token.length)
+ }
+ const wrapper=left.match(/(?:sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)?\($/);
+ if(wrapper&&right[0]===')'){
+   if(left.endsWith('/('))return cut(l-2,l+1);
+   return cut(l-wrapper[0].length,l+1)
+ }
+ if(left.endsWith('pi'))return cut(l-2,l);
+ if(left.endsWith(')')||left.endsWith(',')||left.endsWith('(')){moveCaret(false);return}
+ if(/\^\d$/.test(left)&&!/^\d/.test(right))return cut(l-2,l);
+ cut(l-1,l)
+}
 function draftKeyDown(e){
- if(!drafting)return;
- if(e.target!==mathInput)return;
+ if(!drafting||e.target!==mathInput)return;
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){
+   e.preventDefault();restoreEdit(e.shiftKey||e.key.toLowerCase()==='y');return
+ }
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)&&!e.shiftKey){
+   e.preventDefault();moveCaret(e.key==='ArrowRight');return
+ }
+ if(['Tab','ArrowDown','ArrowUp'].includes(e.key)&&changeSlot(e.key==='ArrowDown'||e.key==='Tab'&&!e.shiftKey)){
+   e.preventDefault();return
+ }
+ if(e.key==='Backspace'){
+   e.preventDefault();eraseDraft();return
+ }
  if(e.key==='/'&&!mathInput.value){
    e.preventDefault();replaceText(mathInput,'()/()',4);return
  }
- const pos=mathInput.selectionStart;
- if(slashPos>=0&&(e.key==='ArrowDown'||e.key==='ArrowUp')){
-   e.preventDefault();
-   chooseField('math-input',e.key==='ArrowDown'?Math.min(mathInput.value.length,slashPos+1+Math.min(pos,slashPos)):Math.min(slashPos,Math.max(0,pos-slashPos-1)));
-   return
- }
- if(e.key==='Tab'&&slashPos>=0){
-   if(!e.shiftKey&&pos<=slashPos){e.preventDefault();chooseField('math-input',slashPos+1,mathInput.value.length);return}
-   if(e.shiftKey&&pos>slashPos){e.preventDefault();chooseField('math-input',0,slashPos);return}
- }
- if(e.key==='Backspace'&&pos===mathInput.selectionEnd&&mathInput.value.slice(pos-1,pos+1)==='()'){
-   e.preventDefault();
-   const p=mathInput.value.slice(0,pos-1).match(/(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)$/);
-   mathInput.setSelectionRange(pos-1-(p?p[0].length:0),pos+1);
-   replaceText(mathInput,'')
- }
+ if(e.key==='Enter'){e.preventDefault();$('bound-form').requestSubmit();return}
 }
 window.addEventListener('keydown',draftKeyDown);
-const specialKeys={fraction:'/',power:'^',square:'^2',cube:'^3',sqrt:'sqrt()',abs:'abs()',cos:'cos()',sign:'-',pair:'()',reciprocal:'1/()'};
 function editKey(k){
- const el=mathInput;
- const start=el.selectionStart,end=el.selectionEnd;
+ const el=mathInput,{text,l,r}=snapshot();
+ if(k==='undo'||k==='redo')return restoreEdit(k==='redo');
  if(k==='clear'){el.select();replaceText(el,'');return}
- if(k==='back'){if(start===end&&start)el.setSelectionRange(start-1,end);replaceText(el,'');return}
- if(['left','right'].includes(k)){chooseField(el.id,Math.max(0,k==='left'?start-1:end+1));return}
- if(['up','down'].includes(k)){chooseField('math-input',k==='up'?Math.max(slashPos,0):mathInput.value.length);return}
- const text=specialKeys[k]||(functions[k]?k+'()':k);
- const chosen=mathInput.value.slice(mathInput.selectionStart,mathInput.selectionEnd);
- if(text.endsWith('()')){
-   const wrapped=text.slice(0,-1)+chosen+')';
-   replaceText(mathInput,wrapped,chosen?0:1)
- }else if(k==='fraction'&&!mathInput.value){
-   replaceText(mathInput,'()/()',4)
- }else if(k==='fraction'&&chosen){
-   replaceText(mathInput,'('+chosen+')/()',1)
- }else replaceText(mathInput,text)
+ if(k==='back')return eraseDraft();
+ if(k==='left'||k==='right')return moveCaret(k==='right');
+ const chosen=freshDraft?'':text.slice(l,r),prefix=text.slice(0,l),tail=text.slice(r);
+ const hasBase=/[\dxei.)]$/.test(prefix);
+ const wrap=(head,body=chosen)=>replaceText(el,head+'('+body+')',body?0:1);
+ if(k==='='){
+   if(l===r&&/^\)+$/.test(tail))el.setSelectionRange(text.length,text.length);
+   replaceText(el,'=');return
+ }
+ if(k==='(')return wrap('');
+ if(k===')'&&tail.startsWith(')')){chooseField('math-input',r+1);return}
+ if(k==='fraction'){
+   if(chosen)return replaceText(el,'('+chosen+')/()',1);
+   if(hasBase)return replaceText(el,'/()',1);
+   return replaceText(el,'()/()',4)
+ }
+ if(k==='square'||k==='power'){
+   const base=chosen?'('+chosen+')':hasBase?'':'x';
+   return k==='power'?replaceText(el,base+'^()',1):replaceText(el,base+'^2')
+ }
+ if(k==='epow'||k==='tenpow')return wrap(k==='epow'?'e^':'10^');
+ if(k==='logbase'||k==='root'){
+   const name=k==='root'?'root':'log';
+   return replaceText(el,name+'(,'+chosen+')',chosen.length+2)
+ }
+ if(functions[k])return wrap(k);
+ replaceText(el,k)
 }
-function toggleFunctions(open){
- $('function-menu').hidden=!open;
- $('more-functions').setAttribute('aria-expanded',String(open));
- $('more-functions').textContent=open?'ƒ ▴':'ƒ ▾'
+const padBox='<span class="key-box"></span>';
+const padIcon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+const padFaces={
+ x:'<i>x</i>',pi:'π',e:'<i>e</i>',square:'<i>x</i><sup>2</sup>',power:'<i>x</i><sup>'+padBox+'</sup>',
+ fraction:fractionHTML(padBox,padBox),sqrt:radical(padBox),cbrt:radical(padBox,true),
+ abs:'|'+padBox+'|',asin:'sin<sup>−1</sup>',acos:'cos<sup>−1</sup>',atan:'tan<sup>−1</sup>',
+ log10:'log<sub>10</sub>',logbase:'log<sub>'+padBox+'</sub>',epow:'<i>e</i><sup>'+padBox+'</sup>',
+ tenpow:'10<sup>'+padBox+'</sup>',root:'<span class="key-index">'+padBox+'</span>'+radical(padBox),
+ '-':'−','*':'×','/':'÷',
+ back:padIcon('M9 5h12v14H9l-6-7zM12 9l6 6m0-6-6 6'),
+ left:padIcon('m14.5 6-6 6 6 6'),right:padIcon('m9.5 6 6 6-6 6')
+};
+const padNames={
+ x:'Variable x',square:'Square',power:'Power',sqrt:'Square root',cbrt:'Cube root',root:'Nth root',
+ fraction:'Fraction',abs:'Absolute value',asin:'Inverse sine',acos:'Inverse cosine',atan:'Inverse tangent',
+ pi:'Pi',e:'Euler’s number',sin:'Sine',cos:'Cosine',tan:'Tangent',sec:'Secant',csc:'Cosecant',cot:'Cotangent',
+ ln:'Natural logarithm',log10:'Logarithm base 10',logbase:'Logarithm with a base',epow:'e to a power',tenpow:'10 to a power',
+ back:'Backspace',left:'Move left',right:'Move right','(':'Open brackets',')':'Close brackets','/':'Divide',
+ '*':'Multiply','-':'Minus','+':'Plus','=':'Equals','.':'Decimal point'
+};
+const keyRows={
+ digits:[['7','8','9','x','square','power','sqrt'],['4','5','6','(',')','*','/'],
+   ['1','2','3','+','-','=','back'],['0','.','fraction','left','right','apply']],
+ functions:[['sin','cos','tan','x','pi','e','abs'],['asin','acos','atan','sec','csc','cot','cbrt'],
+   ['ln','log10','logbase','+','-','=','back'],['epow','tenpow','root','left','right','apply']]
+};
+const applyKey=document.createElement('button');
+applyKey.id='apply-function';applyKey.type='submit';
+function setApply(label){
+ applyKey.disabled=false;applyKey.textContent=label;
+ if(label==='Apply')applyKey.insertAdjacentHTML('beforeend',padIcon('M20 5v10H4m5-5-5 5 5 5'))
 }
-$('more-functions').onclick=()=>toggleFunctions($('function-menu').hidden);
-for(const name of ['sin','cos','tan','pi','e','asin','acos','atan','exp','ln','sec','csc','cot','log','log2','sqrt','cbrt','abs','power','=']){
- const key=document.createElement('button');
- key.type='button';key.dataset.type=name;
- key.textContent=({pi:'π',sqrt:'√',cbrt:'∛',abs:'|x|',power:'xⁿ'})[name]||fnLabel(name);
- key.title=({sin:'Sine',cos:'Cosine',tan:'Tangent',asin:'Inverse sine',acos:'Inverse cosine',atan:'Inverse tangent',exp:'Exponential',ln:'Natural logarithm',log:'Base 10 logarithm',log2:'Base 2 logarithm',pi:'Pi',e:'Euler’s number',power:'Power',cbrt:'Cube root',sqrt:'Square root',abs:'Absolute value',sec:'Secant',csc:'Cosecant',cot:'Cotangent','=':'Equals'})[name];
- key.setAttribute('aria-label',key.title);$('function-menu').append(key)
+function switchPad(layout){
+ const keys=$('edit-tools');
+ for(const tab of $('pad-tabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.pad===layout));
+ $('pad-unit').hidden=layout!=='functions';
+ keys.replaceChildren();
+ keyRows[layout].forEach((row,r)=>row.forEach((k,c)=>{
+   const btn=k==='apply'?applyKey:document.createElement('button');
+   btn.style.gridRow=r+1;btn.style.gridColumn=(c<3?c+1:c+2)+(k==='apply'?' / span 2':'');
+   if(k!=='apply'){
+     btn.type='button';btn.dataset.type=k;
+     btn.title=padNames[k]||k;btn.setAttribute('aria-label',btn.title);
+     const face=padFaces[k]||k;
+     if(['left','right','back'].includes(k))btn.className='pad-action';
+     else if(['x','square','power','pi','e','abs','fraction','epow','tenpow','sqrt','cbrt','root'].includes(k))btn.className='pad-math';
+     else if(layout==='functions'&&k.length>1)btn.className='pad-fn';
+     btn.innerHTML='<span class="pad-face">'+face+'</span>'
+   }
+   keys.append(btn)
+ }))
 }
-$('function-menu').addEventListener('pointerdown',e=>e.preventDefault());
-$('function-menu').addEventListener('click',e=>{
- const btn=e.target.closest('[data-type]');
- if(btn){editKey(btn.dataset.type);toggleFunctions(false);fitDraft()}
+$('math-pad').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('math-pad').addEventListener('click',e=>{
+ const btn=e.target.closest('button');
+ if(!btn||btn.disabled)return;
+ if(btn.dataset.pad){switchPad(btn.dataset.pad);mathInput.focus({preventScroll:true});return}
+ if(btn.dataset.type)editKey(btn.dataset.type)
 });
-$('edit-tools').addEventListener('pointerdown',e=>e.preventDefault());
-$('edit-tools').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b)editKey(b.dataset.type)});
+setApply('Apply');switchPad('functions');
 
 // Keep decimal endpoints exact through 44 successive halvings.
 const unit=10n**50n, fixed=n=>BigInt(Math.round(n*1e6))*10n**44n;
@@ -1526,6 +1801,26 @@ function rational(t,x){
  function go(t){
    if(t.k==='x')return rat(x,unit);
    if(t.k==='num'){const {n,d}=parseDecimal(t.v);return [n,d]}
+   // A floating change of base can make log base 3 of 9 look slightly above 2.
+   // Use a candidate only when exact integer arithmetic verifies it.
+   if(t.notation){
+     const [p,q]=rat(...go(t.arg)),[i,j]=rat(...go(t.index));
+     if(t.notation==='log'){
+       if(p<=0n||i<=0n||i===j)throw Error();
+       const v=Math.round(Math.log(Number(p)/Number(q))/Math.log(Number(i)/Number(j)));
+       if(!Number.isSafeInteger(v)||Math.abs(v)>64)throw Error();
+       const n=BigInt(Math.abs(v));
+       if((v<0?j:i)**n!==p||(v<0?i:j)**n!==q)throw Error();
+       return [BigInt(v),1n]
+     }
+     if(j!==1n||i<1n||i>64n||p<0n&&i%2n===0n)throw Error();
+     const root=v=>{
+       const r=BigInt(Math.round(Number(absB(v))**(1/Number(i))))*(v<0n?-1n:1n);
+       if(r**i!==v)throw Error();
+       return r
+     };
+     return [root(p),root(q)]
+   }
    if(!t.a||t.k==='powExpr'||(functions[t.k]&&!['sqrt','abs'].includes(t.k)))throw Error();
    const [a,b]=go(t.a);
    switch(t.k){
@@ -1723,6 +2018,13 @@ function outcome(){
  }
  if(!Number.isFinite(at(m))||Math.abs(at(m))>1e12)return {kind:'invalid'};
  if(rounded(a,dp)===rounded(b,dp))return {kind:'rounded',answer:rounded(a,dp)};
+ // If a root is exactly on a rounding boundary, the two endpoints can
+ // round differently forever. Test that decimal using exact arithmetic.
+ const step=unit/10n**BigInt(dp);
+ if(b-a<step/10n){
+   const tie=(m<0n?-1n:1n)*(absB(m)/step*step+step/2n);
+   if(tie>=a&&tie<=b&&readPoint(tie).exactZero)return {kind:'exact',x:tie,tie:true}
+ }
  if(state.rows.length>=44||Number(raw(a))===Number(raw(b)))return {kind:'limit'};
  return null
 }
@@ -1870,7 +2172,7 @@ function renderSearch(){
  $('explore').disabled=!pair||!!zeroPoint;
  $('explore').title=pair?'Use the selected interval':'Find two points with opposite signs first';
  $('round').textContent='Test points';$('width-label').textContent=tests.length?'Points · '+tests.length:'';
- $('expand').hidden=true;$('curve').hidden=true;
+ $('expand').hidden=true;syncReveal();
  $('pairs').hidden=brackets.length<2||!!zeroPoint;
  $('pairs').innerHTML=brackets.map(({a,b},i)=>'<option value="'+i+'">'+interval(fixed(a.x),fixed(b.x))+'</option>').join('');
  $('pairs').value=state.pair;
@@ -1941,6 +2243,7 @@ function instruction(stage){
    if(end.kind==='rounded')return 'Both endpoints round to <strong>'+num(end.answer)+'</strong> at '+dp+' d.p. Every value in between rounds the same way.';
    if(end.kind==='invalid')return 'The midpoint is undefined or outside the calculator’s range. Go back and try another interval.';
    if(end.kind==='limit')return 'The interval is too narrow for another reliable step. Choose fewer decimal places.';
+   if(end.tie)return 'The endpoints round differently. Substituting the halfway value gives exactly zero.';
    return end.kind==='exact'?'The midpoint gives zero. We found a root.':'The calculator gives zero at this precision. This is a numerical estimate.'
  }
  if(wrong!==null&&stage==='choose')return 'That would leave two '+signWord(at(m))+' values. Remove the endpoint whose value has the same sign as <i>f</i>(<i>m</i>).';
@@ -1960,8 +2263,7 @@ function render(){
  $('lab').classList.remove('searching');
  $('lab').classList.toggle('review',!inDemo);$('lab').classList.toggle('enlarged',expanded&&inDemo);
  $('tour').setAttribute('aria-pressed',String(inDemo));$('explore').setAttribute('aria-pressed',String(!inDemo));
- $('explore').disabled=false;$('pairs').hidden=true;$('curve').hidden=false;
- $('curve').textContent=showCurve?'Hide curve':'Show curve';
+ $('explore').disabled=false;$('pairs').hidden=true;syncReveal();
  $('record-panel').hidden=inDemo;
  $('expand').hidden=!inDemo;$('expand').textContent=expanded?'Show calculator':'Expand';
  $('expand').title=expanded?'Show the calculator':'Hide the calculator and enlarge the graph';
@@ -2065,6 +2367,119 @@ function advance(){
  if(stage==='mid')return findMidpoint();
  if(stage==='bisect'){bisect();render()}
 }
+// Revealing a curve is a view change. Its reference values never enter the
+// student's trial points, endpoint choices, rounding decision or undo history.
+function syncReveal(){
+ const toggle=$('curve');
+ toggle.textContent=showCurve?'Hide graph':'Reveal graph';
+ toggle.setAttribute('aria-pressed',String(showCurve));
+ $('graph-check').hidden=true;$('graph-check').replaceChildren()
+}
+function referenceRoot(a,b){
+ let va=f(a),vb=f(b);
+ if(!Number.isFinite(va)||!Number.isFinite(vb))return null;
+ if(va===0)return a;
+ if(vb===0)return b;
+ if(same(va,vb))return null;
+ // Called only after a continuity check on the enclosing interval.
+ for(let i=0;i<58;i++){
+   const m=(a+b)/2;
+   if(m===a||m===b)break;
+   const v=f(m);
+   if(!Number.isFinite(v))return null;
+   if(v===0)return m;
+   if(same(v,va)){a=m;va=v}else{b=m;vb=v}
+ }
+ return (a+b)/2
+}
+function referenceDisplay(value){
+ return num(value===0?'0':Math.abs(value)<1e-5?value.toExponential(2):Number(value.toPrecision(7)))
+}
+function drawReference(root,trial,midpoint){
+ const check=$('graph-check');
+ if(root===null||!Number.isFinite(root)){check.hidden=true;return}
+ const label=midpoint?'Midpoint gap':'Distance';
+ const dist=trial===null?null:Math.abs(trial-root);
+ const parts=['<span>Root ≈ <b>'+referenceDisplay(root)+'</b></span>'];
+ if(dist!==null)parts.push('<span>'+label+' ≈ <b>'+referenceDisplay(dist)+'</b></span>');
+ check.innerHTML=parts.join('');
+ check.title=trial===null?'Estimated root in the selected interval':
+   'Horizontal distance from '+(midpoint?'the midpoint':'the last tested x')+' to the marked root';
+ check.hidden=false
+}
+// Trim isolated spikes from automatic scaling, while keeping every tested point visible.
+function previewPeak(left,right,extreme){
+ const heights=[];
+ for(let i=0;i<=100;i++){
+   const v=Math.abs(f(left+(right-left)*i/100));
+   if(Number.isFinite(v)&&v<=1e12&&v>1e-270)heights.push(v)
+ }
+ if(!heights.length)return extreme||1;
+ heights.sort((a,b)=>a-b);
+ const typical=heights[Math.floor(.63*heights.length)];
+ return Math.max(extreme,extreme?Math.min(typical,extreme*3):typical)
+}
+function revealedPlot(low,high,top,bottom,zero,X,Y,xAt,moving=false){
+ const search=state.search,pair=search&&brackets[state.pair],locked=!search||!!pair;
+ const scope=search?(pair?[pair.a.x,pair.b.x]:null):[+raw(state.a),+raw(state.b)];
+ let last=search?state.tests.at(-1)?.x??null:
+   state.mid&&state.seen[1]?+raw(points()[1]):state.rows.length?+raw(state.rows.at(-1).m):null;
+ if(search&&pair&&last!==null&&(last<pair.a.x||last>pair.b.x))last=null;
+ const roots=[],allow=!(caution&&['No real roots','Always zero','No real inputs'].includes(caution.title));
+ const add=r=>{
+   if(r!==null&&Number.isFinite(r)&&X(r)>=low&&X(r)<=high&&!roots.some(v=>Math.abs(X(v)-X(r))<2))roots.push(r)
+ };
+ let chosen=null;
+ if(!moving&&allow){
+   if(search&&zeroPoint)chosen=zeroPoint.x;
+   else if(!search&&outcome()?.x!==undefined)chosen=+raw(outcome().x);
+   else if(scope)chosen=referenceRoot(...scope);
+   add(chosen);
+   // A double root may be between samples with no change of sign.
+   const q=quadratic(model);
+   if(q&&q[2]!==0n&&q[1]*q[1]===4n*q[2]*q[0])add(-Number(q[1])/Number(2n*q[2]))
+ }
+ const count=moving?176:Math.max(460,Math.ceil(high-low));
+ let d='',prev=null,pen=false;
+ for(let i=0;i<=count;i++){
+   const px=low+(high-low)*i/count,x=xAt(px),v=f(x),py=Y(v);
+   if(!Number.isFinite(v)||!Number.isFinite(py)){prev=null;pen=false;continue}
+   const visible=py>=top-(bottom-top)*2&&py<=bottom+(bottom-top)*2;
+   // A pole can reverse signs. Never draw a segment across an unchecked gap.
+   let join=false;
+   if(prev&&(visible||prev.visible||!same(prev.v,v))){
+     const bounds=enclosure(model,prev.x,x);
+     join=!!bounds&&bounds.every(Number.isFinite);
+     if(join&&!moving&&allow&&roots.length<30){
+       if(prev.v===0&&v!==0)add(prev.x);
+       else if(v===0&&prev.v!==0)add(x);
+       else if(!same(prev.v,v)&&prev.v&&v)add(referenceRoot(prev.x,x))
+     }
+   }
+   if(join&&(visible||prev.visible||!same(prev.v,v))){
+     const limited=y=>Math.min(bottom+1e5,Math.max(top-1e5,y)).toFixed(2);
+     if(!pen)d+='M'+prev.px.toFixed(2)+' '+limited(prev.py);
+     d+='L'+px.toFixed(2)+' '+limited(py);pen=true
+   }else pen=false;
+   prev={px,x,v,py,visible}
+ }
+ let result='<g id="revealed-graph" pointer-events="none"><path id="function-curve" d="'+d+'" clip-path="url(#plot-clip)" stroke="#21487b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>';
+ if(!moving){
+   if(chosen===null&&!locked&&!rejected&&last!==null&&roots.length&&roots.length<30)
+     chosen=roots.reduce((a,b)=>Math.abs(a-last)<=Math.abs(b-last)?a:b);
+   drawReference(chosen,last,!search);
+   if(chosen!==null&&last!==null&&Math.abs(X(last)-X(chosen))>5){
+     const a=X(last),b=X(chosen);
+     if(a>=low&&a<=high)result+='<path id="root-distance" d="M'+a+' '+(zero-4)+'v8m0-4H'+b+'" fill="none" stroke="#af570e" stroke-width="3" stroke-linecap="round"/>'
+   }
+   for(const r of roots.length>=30?(chosen===null?[]:[chosen]):roots){
+     const primary=r===chosen,rad=primary?5.8:4.6;
+     result+='<g class="root-mark" transform="translate('+X(r)+' '+zero+')"><title>Root near '+referenceDisplay(r)+'</title><circle r="'+(rad+1.5)+'" fill="white"/><circle r="'+rad+'" fill="'+(primary?'#af570e':'white')+'" stroke="#af570e" stroke-width="2.1"/></g>'
+   }
+ }
+ return result+'</g>'
+}
+
 function trialFrame(w,h){
  const small=w<520;
  let x0=0,x1=0,extreme=0;
@@ -2072,6 +2487,12 @@ function trialFrame(w,h){
  if(source===intro&&x0>=-0.25&&x1<=1.25){x0=-0.25;x1=1.25;extreme=Math.max(extreme,1)}
  else if(!state.tests.length||x0>=-1&&x1<=6){x0=-1;x1=6}
  else{const pad=Math.max(.000001,(x1-x0)*.1);x0-=pad;x1+=pad}
+ if(showCurve&&state.search){
+   if(source===intro){x0=Math.min(-1.25,x0);x1=Math.max(1.25,x1)}
+   else if(isCustom){x0=Math.min(x0,-4);x1=Math.max(x1,5)}
+   else{x0=Math.min(x0,lo-.6);x1=Math.max(x1,hi+.6)}
+   extreme=previewPeak(x0,x1,extreme)
+ }
  const xstep=niceStep((x1-x0)/(small?7:10));
  const ystep=niceStep((extreme||20)/2.2),ymax=ystep*Math.max(2,Math.ceil((extreme||20)/ystep));
  const top=32,bottom=h-30,margin=small?25:46;
@@ -2106,13 +2527,19 @@ function drawSearch(){
    if(Math.abs(v)>10000||small&&num(v).length>4&&k%2)continue;
    const endIndex=!test&&v===endpoints[0]?0:!test&&v===endpoints[1]?2:-1;
    if(split&&!hiddenX&&Math.abs(px-M)<24)continue;
-   const above=items.some(p=>p.y<0&&nearAxis(p.y,Y(p.y),zero)&&Math.abs(X(p.x)-px)<(small?24:32));
+   const curveY=showCurve?Y(f(v)):NaN;
+   const above=(curveY>zero&&curveY<zero+41)||items.some(p=>p.y<0&&nearAxis(p.y,Y(p.y),zero)&&Math.abs(X(p.x)-px)<(small?24:32));
    const attr=endIndex>=0?'data-pt="'+endIndex+'"':'data-value="'+v+'"';
    ticks+='<button class="x-tick" '+attr+' title="Substitute '+num(v)+'" style="left:'+px+'px;top:'+(above?zero-(small?26:33):zero+6)+'px;font-size:'+(small?16:21)+'px" '+(inDemo?'':'disabled')+'>'+num(v)+'</button>'
  }
  svg+=line(8,zero,w-20,zero,ink,1.45)+line(origin,bottom+12,origin,10,ink,1.45)
   +'<path d="M'+(w-27)+' '+(zero-4)+' l7 4 -7 4 M'+(origin-4)+' 17 l4 -7 4 7" fill="none" stroke="'+ink+'" stroke-width="1.5"/>'
   +label(w-16,zero-6,'x',19,ink,'font-style="italic"')+label(origin+10,15,'y',19,ink,'font-style="italic"');
+ if(showCurve){
+   const low=X(x0),high=X(x1);
+   svg+='<defs><clipPath id="plot-clip"><rect x="'+low+'" y="'+top+'" width="'+(high-low)+'" height="'+(bottom-top)+'"/></clipPath></defs>';
+   svg+=revealedPlot(low,high,top,bottom,zero,X,Y,px=>x0+(px-low)*(x1-x0)/(high-low))
+ }
  const pts=new Map();
  items.forEach((p,i)=>pts.set(raw(fixed(p.x)),{...p,id:'test-'+i,active:test&&(p===pair?.a||p===pair?.b||p===zeroPoint),latest:i===items.length-1}));
  const labels=[],plotted=[...pts.values()].sort((a,b)=>Number(!!a.active)-Number(!!b.active));
@@ -2148,7 +2575,7 @@ function drawSearch(){
    labels.push({x:lx,y:ly,width});
    words+=label(lx,ly,text,fs,c,halo+' font-weight="600" opacity="'+(fade ? .55 : 1)+'"')
  }
- graph.setAttribute('viewBox','0 0 '+w+' '+h);graph.setAttribute('aria-label','Tested points'+(endpoints?' with interval '+endpoints.join(' to '):''));
+ graph.setAttribute('viewBox','0 0 '+w+' '+h);graph.setAttribute('aria-label',(showCurve?'Function graph and tested points':'Tested points')+(endpoints?' with interval '+endpoints.join(' to '):''));
  graph.innerHTML=svg+guides+dots+words;
  $('axis').innerHTML=ticks+handles
 }
@@ -2297,16 +2724,7 @@ function drawBracket(frame,moving){
  }
  svg+=line(low-3,zero,high,zero,ink,1.45)+'<path d="M'+(high-7)+' '+(zero-4)+' l7 4 -7 4" stroke="'+ink+'" fill="none" stroke-width="1.5"/>'+label(high+4,zero+5,'x',17,ink,'font-style="italic"');
  svg+='<defs><clipPath id="plot-clip"><rect x="'+low+'" y="'+top+'" width="'+(high-low)+'" height="'+(bottom-top)+'"/></clipPath></defs>';
- if(showCurve){
-   let d='',pen=false;
-   const samples=moving?180:480;
-   for(let i=0;i<=samples;i++){
-     const px=low+(high-low)*i/samples,x=+raw(m)+(px-M)/scale,py=Y(f(x));
-     if(!Number.isFinite(py)||py<top-3*h||py>bottom+3*h){pen=false;continue}
-     d+=(pen?'L':'M')+px.toFixed(2)+' '+py.toFixed(2);pen=true
-   }
-   svg+='<path d="'+d+'" clip-path="url(#plot-clip)" stroke="#142d4b" fill="none" stroke-width="2.15" stroke-linecap="round"/>'
- }
+ if(showCurve)svg+=revealedPlot(low,high,top,bottom,zero,X,Y,px=>+raw(m)+(px-M)/scale,moving);
  // Past points remain faint wherever the current view still includes them.
  const past=new Map(state.tests.map(p=>[raw(fixed(p.x)),p.y]));
  for(const r of state.rows)past.set(raw(r.m),r.y);
@@ -2358,7 +2776,7 @@ function drawBracket(frame,moving){
    html+='<button '+midAttr+' '+attr+' title="'+(inDemo?'Drag '+t+' to the calculator':t)+'" aria-label="'+(mid?'Midpoint ':j===0?'Left endpoint ':'Right endpoint ')+t+'" style="left:'+x+'px;top:'+(bottom+5)+'px;font-size:'+labelSize+'px;max-width:'+Math.max(mid&&moving?95:30,displayWidth)+'px" '+(inDemo?'':'disabled')+'>'+t+'</button>'
  }
  graph.setAttribute('viewBox','0 0 '+w+' '+h);
- graph.setAttribute('aria-label','Tested points with interval '+raw(a)+' to '+raw(b)+(split?', midpoint '+raw(m):''));
+ graph.setAttribute('aria-label',(showCurve?'Function graph and tested points with interval ':'Tested points with interval ')+raw(a)+' to '+raw(b)+(split?', midpoint '+raw(m):''));
  graph.innerHTML=svg+overlay+dots;
  $('axis').innerHTML=html
 }
@@ -2366,7 +2784,7 @@ function goBack(){
  const wasBusy=busy,hadWrong=wrong!==null;stop();problemNote='';
  if(!wasBusy&&!hadWrong&&undo.length){
    state=undo.pop();state.tests.length=state.count;
-   if(state.search){inDemo=true;expanded=false;showCurve=false}
+   if(state.search){inDemo=true;expanded=false}
  }
  if(inDemo&&state.mid&&state.seen[1])loadValue(raw(points()[1]),true);else restoreFunction();
  render()
@@ -2374,14 +2792,17 @@ function goBack(){
 function edit(){
  stop();render();drafting=true;
  $('editor').classList.add('customising');$('edit-area').hidden=false;mathInput.value=source;
- toggleFunctions(false);clearDraftError();$('editor').showModal();chooseField('math-input',0,mathInput.value.length)
+ past=[];future=[];syncHistory();clearDraftError();$('editor').showModal();chooseField('math-input',0,mathInput.value.length);
+ freshDraft=true;$('editor').scrollTop=0
 }
 $('editor').addEventListener('close',()=>{drafting=false});
 $('custom').onclick=edit;$('problem-edit').onclick=edit;
-$('cancel').onclick=()=>$('editor').close();
 document.querySelectorAll('dialog .dismiss').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('bound-form').onsubmit=e=>{
- e.preventDefault();const src=cleanMath(mathInput.value);
+ e.preventDefault();
+ const empty=mathInput.value.search(/\((?=[,)])|,(?=\))/);
+ if(empty>=0)return draftWarning('math-input','Fill in the highlighted box.',empty+1);
+ const src=cleanMath(mathInput.value);
  let tree;
  try{tree=compileMath(src)}
  catch(err){return draftWarning('math-input',err.message,err.offset)}
@@ -2390,9 +2811,9 @@ $('bound-form').onsubmit=e=>{
    if(check){
      const title=document.createElement('strong');title.textContent=check.title;
      $('invalid').replaceChildren(title,document.createTextNode(check.note));
-     $('invalid').hidden=false;$('math-tip').hidden=true;toggleFunctions(false);
+     $('invalid').hidden=false;
      if(check.block){$('apply-function').disabled=true;return}
-     confirmedDraft=src;$('apply-function').textContent='Test anyway';return
+     confirmedDraft=src;setApply('Test anyway');return
    }
    if(!usesX(tree))return draftWarning('math-input','Include the variable x.')
  }
