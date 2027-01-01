@@ -792,6 +792,17 @@ dialog{border-color:#b0c7d5}
 #math-preview.all-selected{background:var(--pale);box-shadow:0 0 0 .045em var(--pale)}
 #invalid,#draft-error,.hint.warn{color:#a13727}
 
+#function-menu:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0 0 14px}
+#function-menu button,#edit-tools #more-functions{color:#16436a}
+#function-menu button{border:1px solid #c5d5e1;background:#fff;font:18px/1.35 var(--math);padding:4px 1px;border-radius:4px}
+#function-menu button:hover,#function-menu button:focus-visible,#edit-tools #more-functions[aria-expanded=true]{background:#e6effc}
+#editor #invalid{padding:10px 12px;background:#fff6e2;color:#67481a;border-left:3px solid #ac7822;font-size:15px}
+#invalid strong{display:block;margin-bottom:2px;color:#603c10}
+#edit-area.has-error{height:210px}
+#edit-tools{justify-content:center;max-width:100%}
+#edit-tools button{min-width:clamp(28px,8.3vw,52px)}
+#editor #math-preview sup:has(.frac),.custom-form sup:has(.frac){display:inline-block;vertical-align:.85em;line-height:1}
+#math-preview .frac .num,#math-preview .frac .den{line-height:1.12}
 </style>
 </head>
 <body>
@@ -868,27 +879,30 @@ dialog{border-color:#b0c7d5}
    <div id="edit-area" hidden>
   <div id="draft-viewport">
     <div id="draft-line">
-      <span><i>f</i>(<i>x</i>) = </span>
+      <span id="fn-prefix"><i>f</i>(<i>x</i>) = </span>
       <span id="formula-field">
         <input type="text" id="math-input" aria-label="Function expression" aria-describedby="math-help" maxlength="150" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done">
         <span id="math-preview" aria-hidden="true"></span>
       </span>
     </div>
   </div>
-  <span class="sr-only" id="math-help">Type / for a fraction, ^ for a power, cos(x) for cosine in radians, sqrt(x) for a square root and abs(x) for absolute value. Enter applies the question. Escape cancels.</span>
+  <span class="sr-only" id="math-help">Type a function or an equation. Use / for division and ^ for powers. Use the functions menu for more symbols. Angles are in radians. Enter applies the question. Escape cancels.</span>
   <div id="edit-tools" role="group" aria-label="Maths symbols">
     <button type="button" data-type="x" aria-label="Variable x" title="Variable"><i>x</i></button>
     <button type="button" data-type="fraction" aria-label="Insert fraction" title="Fraction (/)"><span class="frac"><span class="num">□</span><span class="den">□</span></span></button>
     <button type="button" data-type="square" aria-label="Square" title="Square"><i>x</i><sup>2</sup></button>
     <button type="button" data-type="power" aria-label="Insert power" title="Power (^)"><i>x</i><sup>□</sup></button>
     <button type="button" data-type="sqrt" aria-label="Insert square root" title="Square root">√<span style="border-top:1px solid;font-size:.8em">□</span></button>
-    <button type="button" data-type="cos" aria-label="Cosine in radians" title="Cosine in radians">cos</button>
+    <button type="button" id="more-functions" aria-expanded="false" aria-controls="function-menu" aria-label="More functions and constants" title="More functions and constants">ƒ ▾</button>
     <button type="button" data-type="abs"  aria-label="Insert absolute value" title="Absolute value">|<i>x</i>|</button>
     <button type="button" data-type="pair" aria-label="Insert parentheses" title="Parentheses">( )</button>
   </div>
   <span id="draft-error" role="alert"></span>
 </div>
-   <p id="invalid" role="alert" hidden></p><p>Enter the left side of the equation. You will find an interval by testing values of <i>x</i>.</p><footer><button type="button" id="cancel" class="btn">Cancel</button><button type="submit" class="btn primary">Apply</button></footer>
+   <div id="function-menu" role="group" aria-label="Functions and constants" hidden></div>
+   <p id="invalid" role="alert" hidden></p>
+   <p id="math-tip">Enter a function or equation such as <i>2ˣ = 5</i>. Choose <b>ƒ</b> for more functions. Angles are in radians.</p>
+   <footer><button type="button" id="cancel" class="btn">Cancel</button><button id="apply-function" type="submit" class="btn primary">Apply</button></footer>
  </form>
 </dialog>
 <script>
@@ -940,80 +954,96 @@ function calculate(){
 function parseDecimal(s){s=String(s).trim().replace(/−/g,'-');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return null;const [whole,frac='']=s.replace(/^[+-]/,'').split('.');if(frac.length>12||whole.length>8)return null;let n=BigInt((whole||'0')+frac);if(s.startsWith('-'))n=-n;const d=10n**BigInt(frac.length);const raw=(n<0n?-n:n).toString().padStart(frac.length+1,'0');const canonical=(n<0n?'-':'')+(frac.length?raw.slice(0,-frac.length)+(frac.length&&raw.slice(-frac.length).replace(/0+$/,'')?'.'+raw.slice(-frac.length).replace(/0+$/,''):''):raw);return {n,d,s:canonical}}
 function cleanMath(source){
  return source.toLowerCase().replace(/[−–—]/g,'-').replace(/[·⋅×]/g,'*')
-  .replace(/[÷⁄]/g,'/').replace(/\*\*/g,'^').replace(/√/g,'sqrt')
+  .replace(/[÷⁄]/g,'/').replace(/\*\*/g,'^').replace(/√/g,'sqrt').replace(/∛/g,'cbrt').replace(/π/g,'pi')
   .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+Array.from(m,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''))
   .replace(/\s+/g,'')
 }
 function mathError(message,pos){let e=new Error(message);e.offset=pos;throw e}
-function compileMath(raw){
+// Every expression uses the same restricted grammar for display, evaluation and checking.
+const functions=Object.freeze({
+ sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,
+ sec:a=>1/Math.cos(a),csc:a=>1/Math.sin(a),cot:a=>1/Math.tan(a),
+ sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,ln:Math.log,
+ log:Math.log10,log10:Math.log10,log2:Math.log2
+});
+const functionName=/^(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|ln|log10|log2|log|exp)(?=\(|x)/;
+function fnLabel(name){return name==='log2'?'log₂':name==='log10'?'log₁₀':name}
+function usesX(t){return !!t&&(t.k==='x'||usesX(t.a)||usesX(t.b))}
+function compileMath(raw,layout=null){
  let src=cleanMath(raw),bar=false;
  if(!src)mathError('Enter a function of x.',0);
  if(src.length>150)mathError('Use a shorter expression.',150);
+ if(src.includes('|'))layout=null;
  src=src.replace(/\|/g,()=>{bar=!bar;return bar?'abs(':')'});
  if(bar)mathError('Close the absolute value with |.',src.length);
  let i=0;
  const match=t=>src.startsWith(t,i),pop=t=>{if(!match(t))return false;i+=t.length;return true};
- const fail=(message)=>mathError(message,i);
- function group(depth){
-   if(depth>10)fail('Use fewer nested brackets.');
-   const a=sum(depth);
-   if(!pop('/'))return a;
-   if(i===src.length||match(')'))fail('Complete the denominator.');
-   const b=sum(depth);
-   if(match('/'))fail('Use brackets around a nested fraction.');
-   const unwrap=t=>t.k==='group'?t.a:t;
-   return {k:'/',a:unwrap(a),b:unwrap(b)}
- }
+ const fail=message=>mathError(message,i);
+ const unwrap=t=>t.k==='group'?t.a:t;
  function sum(depth){
+   if(depth>14)fail('Use fewer nested brackets.');
    let a=product(depth);
    while(match('+')||match('-')){const k=src[i++];a={k,a,b:product(depth)}}
    return a
  }
  function product(depth){
+   const start=i;
    let a=unary(depth);
    while(i<src.length){
-     const explicit=pop('*');
-     const implicit=match('x')||match('(')||match('abs(')||match('sqrt(')||match('cos(');
-     if(!explicit&&!implicit)break;
-     a={k:'*',a,b:unary(depth),implicit:!explicit}
+     const op=i,slash=pop('/'),explicit=slash||pop('*');
+     if(!explicit&&!match('x')&&!match('(')&&!match('pi')&&!match('e')&&!functionName.test(src.slice(i)))break;
+     if(slash&&(i===src.length||match(')')))fail('Complete the denominator.');
+     const b=unary(depth);
+     if(slash){
+       layout?.fractions.push({start,op,end:i});
+       a={k:'/',a:unwrap(a),b:unwrap(b)}
+     }else a={k:'*',a,b,implicit:!explicit}
    }
    return a
  }
  function unary(depth){
-   if(pop('-'))return {k:'neg',a:unary(depth)};
-   if(pop('+'))return unary(depth);
-   let a=atom(depth);
-   if(pop('^')){
-     const bracket=pop('(');
-     const exp=src.slice(i).match(/^[+-]?\d+/);
-     if(!exp||Math.abs(Number(exp[0]))>20||exp[0].length>4)fail('Use an integer power from −20 to 20.');
-     i+=exp[0].length;
-     if(bracket&&!pop(')'))fail('Close the exponent with ).');
-     if(match('.')||match('^'))fail('Use an integer power, or √ for a square root.');
-     a={k:'power',a,n:Number(exp[0])}
-   }
-   return a
+   if(depth>16)fail('Simplify the exponent or brackets.');
+   if(pop('-'))return {k:'neg',a:unary(depth+1)};
+   if(pop('+'))return unary(depth+1);
+   const a=atom(depth);
+   if(!pop('^'))return a;
+   const start=i,b=unwrap(unary(depth+1));
+   layout?.powers.set(start,i);
+   const n=b.k==='num'?Number(b.v):b.k==='neg'&&b.a.k==='num'?-Number(b.a.v):null;
+   if(n!==null)return {k:'power',a,n};
+   return {k:'powExpr',a,b}
  }
  function atom(depth){
    if(pop('x'))return {k:'x'};
+   if(pop('pi'))return {k:'pi'};
    const num=src.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
    if(num){
      if(!parseDecimal(num[0]))fail('Use a shorter decimal.');
-     i+=num[0].length;
-     return {k:'num',v:num[0]}
+     i+=num[0].length;return {k:'num',v:num[0]}
    }
-   const fn=pop('cos')?'cos':pop('sqrt')?'sqrt':pop('abs')?'abs':'group';
+   const name=src.slice(i).match(functionName)?.[1];
+   if(name){
+     i+=name.length;
+     if(pop('x'))return {k:name,a:{k:'x'}}
+   }else if(!match('exp')&&pop('e'))return {k:'e'};
    if(!pop('(')){
-     if(fn!=='group')fail('Put the expression inside parentheses.');
      if(match(')')||i===src.length||match('/'))fail('Complete the expression.');
-     fail('Use x, numbers, +, −, ×, /, ^, sqrt, cos or abs.')
+     fail('Use x and the functions in the menu. Put function inputs in brackets, e.g. sin(x).')
    }
-   const a=group(depth+1);
+   const a=sum(depth+1);
    if(!pop(')'))fail('A closing parenthesis is missing.');
-   return {k:fn,a}
+   return {k:name||'group',a}
  }
- let tree=group(0);
- if(i!==src.length)fail(match(')')?'Remove the extra closing parenthesis.':'Check the symbol here.');
+ if(src.startsWith('f(x)='))i=5;else if(src.startsWith('y='))i=2;
+ let tree=sum(0);
+ if(pop('=')){
+   const rhs=sum(0);
+   if(!(rhs.k==='num'&&+rhs.v===0)){
+     const b=['+','-','neg'].includes(rhs.k)?{k:'group',a:rhs}:rhs;
+     tree={k:'-',a:tree,b}
+   }
+ }
+ if(i!==src.length)fail(match(')')?'Remove the extra closing parenthesis.':match('=')?'Use a single equation in x.':'Check the symbol here.');
  while(tree.k==='group')tree=tree.a;
  return tree
 }
@@ -1024,13 +1054,14 @@ function linearMath(t,x=null,pretty=false){
    case 'x':return x===null?'x':'('+x+')';
    case 'neg':return '-'+walk(t.a);
    case 'group':return '('+walk(t.a)+')';
-   case 'cos':case 'sqrt':case 'abs':return t.k+'('+walk(t.a)+')';
+   case 'pi':case 'e':return t.k;
+   case 'powExpr':return walk(t.a)+'^('+walk(t.b)+')';
    case 'power':return walk(t.a)+'^'+t.n;
    case '/':return '('+walk(t.a)+')/('+walk(t.b)+')';
-   default:return walk(t.a)+(pretty&&t.implicit?'':t.k)+walk(t.b)
+   default:return functions[t.k]?t.k+'('+walk(t.a)+')':walk(t.a)+(pretty&&t.implicit?'':t.k)+walk(t.b)
  }
 }
-function radical(content){return '<span class="radical"><span class="root-sign">√</span><span class="radicand">'+content+'</span></span>'}
+function radical(content,cube=false){return '<span class="radical"><span class="root-sign">'+(cube?'∛':'√')+'</span><span class="radicand">'+content+'</span></span>'}
 function mathView(t,slot=()=>'<span class="var">x</span>'){
  const walk=n=>mathView(n,slot);
  switch(t.k){
@@ -1039,20 +1070,24 @@ function mathView(t,slot=()=>'<span class="var">x</span>'){
    case 'group':return '('+walk(t.a)+')';
    case 'neg':return '−'+walk(t.a);
    case 'abs':return '<span class="abs-bars">'+walk(t.a)+'</span>';
-   case 'cos':{
-     const v=walk(t.a);
-     return '<span style="font-style:normal">cos</span>'+(t.a.k==='x'&&v.includes('data-sub')?v:'('+v+')')
-   }
-   case 'sqrt':return radical(walk(t.a));
+   case 'pi':return 'π';
+   case 'e':return '<i>e</i>';
+   case 'sqrt':case 'cbrt':return radical(walk(t.a),t.k==='cbrt');
+   case 'powExpr':return walk(t.a)+'<sup>'+walk(t.b)+'</sup>';
    case 'power':return walk(t.a)+'<sup>'+String(t.n).replace('-','−')+'</sup>';
    case '/':return '<span class="frac"><span class="num">'+walk(t.a)+'</span><span class="den">'+walk(t.b)+'</span></span>';
-   default:return walk(t.a)+(t.implicit?'':({'*':' × ','+':' + ','-':' − '})[t.k])+walk(t.b)
+   default:
+     if(functions[t.k]){
+       const v=walk(t.a);
+       return '<span style="font-style:normal">'+fnLabel(t.k)+'</span>'+(t.a.k==='x'&&v.includes('data-sub')?v:'('+v+')')
+     }
+     return walk(t.a)+(t.implicit?'':({'*':' × ','+':' + ','-':' − '})[t.k])+walk(t.b)
  }
 }
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function displayText(s,natural=false,pos=-1){
 if(natural&&pos<0&&s.startsWith('abs(')&&s.endsWith(')')){let depth=0,close=-1;for(let j=3;j<s.length;j++){if(s[j]==='(')depth++;if(s[j]===')'&&--depth===0){close=j;break}}if(close===s.length-1)return '|'+displayText(s.slice(4,-1),true,-1)+'|'}
-let html='',i=0;const cursor='<span class="caret" aria-hidden="true"></span>';const showChar=(ch,j)=>{if(ch==='*')return natural?'×':' × ';if(ch==='/')return natural?'÷':' / ';if(ch==='-')return j===0||'(+*/^-'.includes(s[j-1])?'−':' − ';if(ch==='+')return ' + ';if(ch==='x')return '<span class="var">x</span>';if(ch==='p'&&s.slice(j,j+2)==='pi')return 'π';return escapeHtml(ch)};while(i<s.length){if(i===pos)html+=cursor;if(s[i]==='^'&&natural){let j=i+1,body='';if(j===pos)body+=cursor;let m=s.slice(j).match(/^(?:\d+(?:\.\d+)?|\([^()]*\))/);if(m){for(let z=0;z<m[0].length;z++){if(j+z===pos&&z!==0)body+=cursor;body+=showChar(m[0][z],j+z)}html+='<sup>'+body+'</sup>';i=j+m[0].length;continue}html+='<sup>'+body+'□</sup>';i++;continue}if(s.slice(i,i+2)==='pi'){html+='π';i+=2;continue}html+=showChar(s[i],i);i++}if(pos===s.length)html+=cursor;if(!s.length&&pos<0)html+='<span class="slot"></span>';return html}
+let html='',i=0;const cursor='<span class="caret" aria-hidden="true"></span>';const showChar=(ch,j)=>{if(ch==='*')return natural?'×':' × ';if(ch==='/')return natural?'÷':' / ';if(ch==='-')return j===0||'(+*/^-'.includes(s[j-1])?'−':' − ';if(ch==='+')return ' + ';if(ch==='x'&&s.slice(j-1,j+2)!=='exp')return '<span class="var">x</span>';if(ch==='p'&&s.slice(j,j+2)==='pi')return 'π';return escapeHtml(ch)};while(i<s.length){if(i===pos)html+=cursor;if(s[i]==='^'&&natural){let j=i+1,body='';if(j===pos)body+=cursor;let m=s.slice(j).match(/^(?:\d+(?:\.\d+)?|\([^()]*\))/);if(m){for(let z=0;z<m[0].length;z++){if(j+z===pos&&z!==0)body+=cursor;body+=showChar(m[0][z],j+z)}html+='<sup>'+body+'</sup>';i=j+m[0].length;continue}html+='<sup>'+body+'□</sup>';i++;continue}if(s.slice(i,i+2)==='pi'){html+='π';i+=2;continue}html+=showChar(s[i],i);i++}if(pos===s.length)html+=cursor;if(!s.length&&pos<0)html+='<span class="slot"></span>';return html}
 function splitFraction(text){const s=text.trim();let depth=0,idx=-1;for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;if(s[i]===')')depth--;if(s[i]==='/'&&depth===0){if(idx>=0)return null;idx=i}}if(idx<0)return null;function unwrap(t){if(t[0]!=='('||t.at(-1)!==')')return t;let d=0;for(let i=0;i<t.length;i++){if(t[i]==='(')d++;if(t[i]===')')d--;if(d===0&&i<t.length-1)return t}return t.slice(1,-1)}return [unwrap(s.slice(0,idx)),unwrap(s.slice(idx+1))]}
 function flatExpr(arr,frac=true){return frac?`(${arr[0]})/(${arr[1]})`:arr[0]}
 function fitExpression(){
@@ -1150,54 +1185,120 @@ window.addEventListener('keydown',e=>{if(!inDemo||e.target.closest?.('[data-pt]'
  }
  if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' ')&&!(e.key==='Enter'&&entryMode==='xentry'))return;const mapping={Enter:'equals','=':'equals',Backspace:'back',Delete:'back',Escape:'clear',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};const k=mapping[e.key]||e.key;if(/^[0-9.x()+*/^.-]$/.test(k)||['equals','back','clear','left','right','up','down'].includes(k)){e.preventDefault();key(k)}});
 
-function valueOfTree(t,x){
-  if(t.k==='x')return x;
-  if(t.k==='num')return Number(t.v);
-  const a=valueOfTree(t.a,x);
-  switch(t.k){
-    case 'group':return a;
-    case 'neg':return -a;
-    case 'cos':return Math.cos(a);
-    case 'sqrt':return Math.sqrt(a);
-    case 'abs':return Math.abs(a);
-    case 'power':return !a&&t.n<=0?NaN:a**t.n
-  }
-  const b=valueOfTree(t.b,x);
-  if(t.k==='+')return a+b;
-  if(t.k==='-')return a-b;
-  if(t.k==='*')return a*b;
-  return b?a/b:NaN
+const PI=Math.PI;
+const trigKinds=['sin','cos','tan','cot','sec','csc'];
+const hits=(a,b,offset,period)=>Math.ceil((a-offset)/period)<=Math.floor((b-offset)/period);
+function trigRange(k,a,b){
+ if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+ const sine=k==='sin'||k==='csc'||k==='cot',offset=sine?0:PI/2;
+ if(k!=='sin'&&k!=='cos'){
+   if(Math.max(Math.abs(a),Math.abs(b))>1e12||hits(a,b,offset,PI))return null;
+   if(k==='tan')return [Math.tan(a),Math.tan(b)];
+   if(k==='cot')return [functions.cot(b),functions.cot(a)];
+   const range=trigRange(sine?'sin':'cos',a,b);
+   return range[0]<=0&&range[1]>=0?null:[1/range[1],1/range[0]]
+ }
+ if(b-a>=2*PI||Math.max(Math.abs(a),Math.abs(b))>1e12)return [-1,1];
+ const y=functions[k](a),z=functions[k](b),peak=sine?PI/2:0;
+ return [hits(a,b,peak+PI,2*PI)?-1:Math.min(y,z),hits(a,b,peak,2*PI)?1:Math.max(y,z)]
 }
-// Conservative range checks catch domain breaks even between plotted samples.
+// An explicit fraction with an odd denominator has a real branch for negative inputs.
+function oddPower(t){
+ if(t.k!=='powExpr'||t.b.k!=='/'||usesX(t.b))return null;
+ if('odd' in t)return t.odd;
+ try{
+   const [p,q]=rational(t.b,0n);
+   return t.odd=q%2n?Number(absB(p)%2n):null
+ }catch{return t.odd=null}
+}
+function realPower(t,a,n){
+ if(!Number.isFinite(a)||!Number.isFinite(n)||a===0&&n<=0)return NaN;
+ let v;
+ if(a<0&&!Number.isInteger(n)){
+   const odd=oddPower(t);
+   if(odd===null)return NaN;
+   v=(odd?-1:1)*Math.pow(-a,n)
+ }else v=Math.pow(a,n);
+ return v===0&&a!==0?NaN:v
+}
+function valueOfTree(t,x){
+ if(t.k==='x')return x;
+ if(t.k==='num')return Number(t.v);
+ if(t.k==='e')return Math.E;
+ if(t.k==='pi')return PI;
+ const a=valueOfTree(t.a,x);
+ if(!Number.isFinite(a))return NaN;
+ if(t.k==='group')return a;
+ if(t.k==='neg')return -a;
+ if(t.k==='power')return realPower(t,a,t.n);
+ if(functions[t.k]){
+   if(['tan','cot','sec','csc'].includes(t.k)&&!trigRange(t.k,a,a))return NaN;
+   if(trigKinds.includes(t.k)&&Math.abs(a)<1e6){
+     const n=Math.round(a/(PI/2));
+     if(n*(PI/2)===a&&((n%2===0&&['sin','tan'].includes(t.k))||(n%2!==0&&['cos','cot'].includes(t.k))))return 0
+   }
+   const v=functions[t.k](a);
+   return t.k==='exp'&&v===0?NaN:v
+ }
+ const b=valueOfTree(t.b,x);
+ if(!Number.isFinite(b))return NaN;
+ if(t.k==='powExpr')return realPower(t,a,b);
+ if(t.k==='+')return a+b;
+ if(t.k==='-')return a-b;
+ if(t.k==='*'){const v=a*b;return !v&&a&&b?NaN:v}
+ if(!b)return NaN;
+ const v=a/b;return !v&&a?NaN:v
+}
+// Bound the whole interval, including the gaps between sampled points.
 function enclosure(t,l,r){
-  if(t.k==='x')return [l,r];
-  if(t.k==='num')return [+t.v,+t.v];
-  const A=enclosure(t.a,l,r);if(!A)return null;
-  const [a,b]=A;
-  if(t.k==='neg')return [-b,-a];
-  if(t.k==='group')return A;
-  if(t.k==='cos')return Number.isFinite(a)&&Number.isFinite(b)?[-1,1]:null;
-  if(t.k==='sqrt')return a<0?null:[Math.sqrt(a),Math.sqrt(b)];
-  const crosses=a<=0&&b>=0;
-  if(t.k==='abs')return [crosses?0:Math.min(Math.abs(a),Math.abs(b)),Math.max(Math.abs(a),Math.abs(b))];
-  if(t.k==='power'){
-    if(crosses&&t.n<=0)return null;
-    const v=[a**t.n,b**t.n];if(crosses&&t.n%2===0)v.push(0);
-    return [Math.min(...v),Math.max(...v)]
-  }
-  const B=enclosure(t.b,l,r);if(!B)return null;
-  const [c,d]=B;
-  if(t.k==='+')return [a+c,b+d];
-  if(t.k==='-')return [a-d,b-c];
-  if(t.k==='/'&&c<=0&&d>=0)return null;
-  const v=t.k==='*'?[a*c,a*d,b*c,b*d]:[a/c,a/d,b/c,b/d];
-  return [Math.min(...v),Math.max(...v)]
+ const pair=val=>[val,val];
+ if(t.k==='x')return [l,r];
+ if(t.k==='num')return pair(+t.v);
+ if(t.k==='e')return pair(Math.E);
+ if(t.k==='pi')return pair(PI);
+ const A=enclosure(t.a,l,r);if(!A||!A.every(Number.isFinite))return null;
+ const [a,b]=A,crosses=a<=0&&b>=0;
+ if(t.k==='neg')return [-b,-a];
+ if(t.k==='group')return A;
+ if(trigKinds.includes(t.k))return trigRange(t.k,a,b);
+ if(t.k==='abs')return [crosses?0:Math.min(Math.abs(a),Math.abs(b)),Math.max(Math.abs(a),Math.abs(b))];
+ if(functions[t.k]){
+   const fn=functions[t.k];
+   if(t.k==='sqrt'&&a<0||['ln','log','log10','log2'].includes(t.k)&&a<=0
+      ||(t.k==='asin'||t.k==='acos')&&(a< -1||b>1)||t.k==='exp'&&!fn(a))return null;
+   return t.k==='acos'?[fn(b),fn(a)]:[fn(a),fn(b)]
+ }
+ if(t.k==='power'||t.k==='powExpr'&&!usesX(t.b)){
+   const n=t.k==='power'?t.n:valueOfTree(t.b,0);
+   if(crosses&&n<=0||a<0&&!Number.isInteger(n)&&oddPower(t)===null)return null;
+   const v=[realPower(t,a,n),realPower(t,b,n)];
+   if(crosses&&n>0)v.push(0);
+   return v.every(Number.isFinite)?[Math.min(...v),Math.max(...v)]:null
+ }
+ const B=enclosure(t.b,l,r);if(!B||!B.every(Number.isFinite))return null;
+ const [c,d]=B;
+ if(t.k==='powExpr'){
+   if(a<0||a===0&&c<=0)return null;
+   const v=[realPower(t,a,c),realPower(t,a,d),realPower(t,b,c),realPower(t,b,d)];
+   return v.every(Number.isFinite)?[Math.min(...v),Math.max(...v)]:null
+ }
+ if(t.k==='+')return [a+c,b+d];
+ if(t.k==='-')return [a-d,b-c];
+ if(t.k==='/'&&c<=0&&d>=0)return null;
+ const v=t.k==='*'?[a*c,a*d,b*c,b*d]:[a/c,a/d,b/c,b/d];
+ return [Math.min(...v),Math.max(...v)]
 }
 let drafting=false,editFocus='math-input',slashPos=-1,dragStart=null,preceding='',selectionBefore=0;
 function drawDraft(){
  const input=$('math-input'),raw=input.value,view=$('math-preview');
  const first=Math.min(input.selectionStart,input.selectionEnd),last=Math.max(input.selectionStart,input.selectionEnd);
  const active=editFocus==='math-input';
+ $('fn-prefix').hidden=raw.includes('=');
+ const layout={fractions:[],powers:new Map()};
+ try{compileMath(raw,layout)}catch{
+   if(raw.startsWith('(')&&raw.includes(')/(')&&raw.endsWith(')')&&raw.indexOf('/')===raw.lastIndexOf('/'))
+     layout.fractions.push({start:0,op:raw.indexOf('/'),end:raw.length})
+ }
  let used=new Set();
  const stop=i=>{
    if(used.has(i))return '';
@@ -1214,41 +1315,42 @@ function drawDraft(){
  function draw(a,b,depth=0){
    if(depth>12)return escapeHtml(raw.slice(a,b));
    if(a===b)return '<span class="hole">'+stop(a)+'</span>';
-   let bracket=0,bar=false,sep=-1;
-   for(let j=a;j<b;j++){
-     if(raw[j]==='(')bracket++;
-     if(raw[j]===')')bracket--;
-     if(raw[j]==='|')bar=!bar;
-     if(raw[j]==='/'&&bracket===0&&!bar){sep=j;break}
-   }
-   if(sep!==-1){
-     if(!depth)slashPos=sep;
-     return '<span class="frac"><span class="num">'+draw(a,sep,depth+1)+'</span><span class="den">'+draw(sep+1,b,depth+1)+'</span></span>'
+   const frac=layout.fractions.slice().reverse().find(f=>f.start===a&&f.end<=b);
+   if(frac){
+     const {start,op,end}=frac;
+     if(slashPos===-1)slashPos=op;
+     const left=start===a?'':draw(a,start,depth+1);
+     const numerator=draw(start,op,depth+1),denominator=draw(op+1,end,depth+1);
+     const tail=end===b?'':draw(end,b,depth+1);
+     return left+'<span class="frac"><span class="num">'+numerator+'</span><span class="den">'+denominator+'</span></span>'+tail
    }
    let html='';
    for(let i=a;i<b;){
      const c=raw[i];html+=stop(i);
-     const func=raw.slice(i,b).match(/^(sqrt|abs|cos)\(/);
+     if(i>a&&layout.fractions.some(f=>f.start===i&&f.end<=b))return html+draw(i,b,depth+1);
+     const func=raw.slice(i,b).match(/^(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)\(/);
      if(func||c==='('){
        const open=i+(func?func[1].length:0),end=groupEnd(open,b);
        const body=draw(open+1,end,depth+1);
        const close=end<b?char(')',end):'<span class="missing">)</span>';
        if(!func)html+=char('(',open)+body+close;
-       else if(func[1]==='sqrt')html+=radical(body);
-       else if(func[1]==='cos')html+=char('cos',i)+char('(',open)+body+close;
-       else html+='<span class="abs-bars">'+body+'</span>';
+       else if(func[1]==='sqrt'||func[1]==='cbrt')html+=radical(body,func[1]==='cbrt');
+       else if(func[1]==='abs')html+='<span class="abs-bars">'+body+'</span>';
+       else html+=char(fnLabel(func[1]),i)+char('(',open)+body+close;
        i=Math.min(b,end+1);continue
      }
+     if(raw.slice(i,i+2)==='pi'){html+=char('π',i);i+=2;continue}
      if(c==='^'){
        const from=i+1,exp=raw.slice(from,b).match(/^[+-]?\d*/)[0];
        let end=from+exp.length;
        if(raw[from]==='(')end=Math.min(b,groupEnd(from,b)+1);
+       end=Math.min(b,layout.powers.get(from)??end);
        html+='<sup>'+draw(from,end,depth+1)+'</sup>';
        i=end;continue
      }
-     const op=c==='-'?'−':c==='*'?'×':c;
+     const op=c==='-'?'−':c==='*'?'×':c==='/'?'÷':c;
      const symbol=c==='x'?'<span class="var">x</span>':escapeHtml(op);
-     const space=i>a&&'+-*'.includes(c)&&!'+-*/^('.includes(raw[i-1]);
+     const space=i>0&&'+-*/='.includes(c)&&!'+-*/^('.includes(raw[i-1]);
      html+=char(space?'<span class="binary">'+symbol+'</span>':symbol,i);i++
    }
    return html+stop(b)
@@ -1279,6 +1381,8 @@ function chooseField(id,start,end=start){
  drawDraft()
 }
 function clearDraftError(){
+ confirmedDraft=null;$('apply-function').textContent='Apply';$('apply-function').disabled=false;
+ $('math-tip').hidden=false;$('invalid').textContent='';
  $('draft-error').textContent='';
  $('edit-area').classList.remove('has-error');
  $('math-input').removeAttribute('aria-invalid');$('invalid').hidden=true;
@@ -1338,7 +1442,7 @@ function draftKeyDown(e){
  if(!drafting)return;
  if(e.target!==mathInput)return;
  if(e.key==='/'&&!mathInput.value){
-   e.preventDefault();replaceText(mathInput,'/',1);return
+   e.preventDefault();replaceText(mathInput,'()/()',4);return
  }
  const pos=mathInput.selectionStart;
  if(slashPos>=0&&(e.key==='ArrowDown'||e.key==='ArrowUp')){
@@ -1352,7 +1456,7 @@ function draftKeyDown(e){
  }
  if(e.key==='Backspace'&&pos===mathInput.selectionEnd&&mathInput.value.slice(pos-1,pos+1)==='()'){
    e.preventDefault();
-   const p=mathInput.value.slice(0,pos-1).match(/(sqrt|abs|cos)$/);
+   const p=mathInput.value.slice(0,pos-1).match(/(sqrt|cbrt|abs|acos|asin|atan|sin|cos|tan|sec|csc|cot|log10|log2|ln|log|exp)$/);
    mathInput.setSelectionRange(pos-1-(p?p[0].length:0),pos+1);
    replaceText(mathInput,'')
  }
@@ -1366,17 +1470,35 @@ function editKey(k){
  if(k==='back'){if(start===end&&start)el.setSelectionRange(start-1,end);replaceText(el,'');return}
  if(['left','right'].includes(k)){chooseField(el.id,Math.max(0,k==='left'?start-1:end+1));return}
  if(['up','down'].includes(k)){chooseField('math-input',k==='up'?Math.max(slashPos,0):mathInput.value.length);return}
- const text=specialKeys[k]||k;
+ const text=specialKeys[k]||(functions[k]?k+'()':k);
  const chosen=mathInput.value.slice(mathInput.selectionStart,mathInput.selectionEnd);
  if(text.endsWith('()')){
    const wrapped=text.slice(0,-1)+chosen+')';
    replaceText(mathInput,wrapped,chosen?0:1)
  }else if(k==='fraction'&&!mathInput.value){
-   replaceText(mathInput,'/',1)
+   replaceText(mathInput,'()/()',4)
  }else if(k==='fraction'&&chosen){
-   replaceText(mathInput,chosen+'/')
+   replaceText(mathInput,'('+chosen+')/()',1)
  }else replaceText(mathInput,text)
 }
+function toggleFunctions(open){
+ $('function-menu').hidden=!open;
+ $('more-functions').setAttribute('aria-expanded',String(open));
+ $('more-functions').textContent=open?'ƒ ▴':'ƒ ▾'
+}
+$('more-functions').onclick=()=>toggleFunctions($('function-menu').hidden);
+for(const name of ['sin','cos','tan','pi','e','asin','acos','atan','exp','ln','sec','csc','cot','log','log2','sqrt','cbrt','abs','power','=']){
+ const key=document.createElement('button');
+ key.type='button';key.dataset.type=name;
+ key.textContent=({pi:'π',sqrt:'√',cbrt:'∛',abs:'|x|',power:'xⁿ'})[name]||fnLabel(name);
+ key.title=({sin:'Sine',cos:'Cosine',tan:'Tangent',asin:'Inverse sine',acos:'Inverse cosine',atan:'Inverse tangent',exp:'Exponential',ln:'Natural logarithm',log:'Base 10 logarithm',log2:'Base 2 logarithm',pi:'Pi',e:'Euler’s number',power:'Power',cbrt:'Cube root',sqrt:'Square root',abs:'Absolute value',sec:'Secant',csc:'Cosecant',cot:'Cotangent','=':'Equals'})[name];
+ key.setAttribute('aria-label',key.title);$('function-menu').append(key)
+}
+$('function-menu').addEventListener('pointerdown',e=>e.preventDefault());
+$('function-menu').addEventListener('click',e=>{
+ const btn=e.target.closest('[data-type]');
+ if(btn){editKey(btn.dataset.type);toggleFunctions(false);fitDraft()}
+});
 $('edit-tools').addEventListener('pointerdown',e=>e.preventDefault());
 $('edit-tools').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b)editKey(b.dataset.type)});
 
@@ -1404,11 +1526,12 @@ function rational(t,x){
  function go(t){
    if(t.k==='x')return rat(x,unit);
    if(t.k==='num'){const {n,d}=parseDecimal(t.v);return [n,d]}
+   if(!t.a||t.k==='powExpr'||(functions[t.k]&&!['sqrt','abs'].includes(t.k)))throw Error();
    const [a,b]=go(t.a);
    switch(t.k){
      case 'group':return [a,b];
      case 'neg':return [-a,b];
-     case 'cos':throw Error('Use a numerical cosine');
+
      case 'abs':return [absB(a),b];
      case 'sqrt':{
        const u=BigInt(Math.round(Math.sqrt(Number(a)))),v=BigInt(Math.round(Math.sqrt(Number(b))));
@@ -1416,6 +1539,7 @@ function rational(t,x){
        return [u,v]
      }
      case 'power':{
+       if(!Number.isInteger(t.n)||Math.abs(t.n)>64||!a&&t.n<=0)throw Error();
        const n=BigInt(Math.abs(t.n));return t.n<0?rat(b**n,a**n):rat(a**n,b**n)
      }
    }
@@ -1431,8 +1555,8 @@ function sample(tree,x){
  if(tree===model&&source===intro)return {value:valueOfTree(tree,Number(raw(x))),exactZero:false};
  try{
    const [p,q]=rational(tree,x);
-   const v=Number(p)/Number(q);
-   if(Number.isFinite(v)&&(v!==0||p===0n))return {value:v,exactZero:!p};
+   const v=Number.isFinite(Number(q))?Number(p)/Number(q):NaN;
+   if(Number.isFinite(v))return {value:!v&&p?NaN:v,exactZero:!p};
  }catch{}
  return {value:valueOfTree(tree,Number(raw(x))),exactZero:false}
 }
@@ -1455,6 +1579,135 @@ function issueFor(tree,a,b){
  if(same(u,v))return 'Both endpoint values are '+(u>0?'positive':'negative')+'. There may still be a root, but the signs do not guarantee one. Try a different interval.';
  return ''
 }
+// Exact coefficients [constant, linear, quadratic, denominator]. A tiny negative
+// discriminant must not be rounded to zero, or a double root labelled impossible.
+function quadratic(t){
+ const unit=[1n,0n,0n,1n];
+ const mul=([a,b,c,d],[e,f,g,h])=>{
+   if(c*g||b*g+c*f)throw Error();
+   return [a*e,a*f+b*e,a*g+b*f+c*e,d*h]
+ };
+ function visit(t){
+   if(t.k==='x')return [0n,1n,0n,1n];
+   if(t.k==='num'){const {n,d}=parseDecimal(t.v);return [n,0n,0n,d]}
+   if(!['group','neg','+','-','*','/','power'].includes(t.k))throw Error();
+   const A=visit(t.a),[a,b,c,d]=A;
+   if(t.k==='group')return A;
+   if(t.k==='neg')return [-a,-b,-c,d];
+   if(t.k==='power'){
+     if(t.n===1)return A;
+     if(t.n===2&&d.toString(2).length<2000&&a.toString(2).length<2000)return mul(A,A);
+     throw Error()
+   }
+   const B=visit(t.b),[e,f,g,h]=B;
+   if(t.k==='*')return mul(A,B);
+   if(t.k==='/'){
+     if(!e||f||g)throw Error();
+     const p=e<0n?-h:h;
+     return [a*p,b*p,c*p,d*absB(e)]
+   }
+   const m=t.k==='+'?d:-d;
+   return [a*h+m*e,b*h+m*f,c*h+m*g,d*h]
+ }
+ try{return visit(t)}catch{return null}
+}
+// Possible signs wherever the expression is real. Unknown results always keep
+// all possibilities. Only structural facts, never a sampling grid, rule out roots.
+const NEG=1,ZERO=2,POS=4,ANY=7;
+const reverseSigns=s=>((s&NEG)<<2)|(s&ZERO)|((s&POS)>>2);
+function signs(t){
+ if(!t)return ANY;
+ const q=quadratic(t);
+ if(q){
+   const [c,b,a]=q;
+   if(!a)return b?ANY:c<0n?NEG:c>0n?POS:ZERO;
+   const d=b*b-4n*a*c;
+   return d>0n?ANY:(a<0n?NEG:POS)|(d===0n?ZERO:0)
+ }
+ if(t.k==='pi'||t.k==='e')return POS;
+ const A=signs(t.a);
+ if(!A)return 0;
+ if(t.k==='group'||t.k==='cbrt'||t.k==='asin'||t.k==='atan')return A;
+ if(t.k==='neg')return reverseSigns(A);
+ if(t.k==='exp')return POS;
+ if(['log','log2','log10','ln'].includes(t.k))return A&POS?ANY:0;
+ if(t.k==='sqrt')return A&(ZERO|POS);
+ if(t.k==='acos')return ZERO|POS;
+ if(t.k==='sec'||t.k==='csc')return NEG|POS;
+ if(t.k==='abs')return (A&ZERO)|(A&(NEG|POS)?POS:0);
+ if(t.k==='power'){
+   if(t.n===0)return A===ZERO?0:POS;
+   const valid=Number.isInteger(t.n)?A:A&~NEG;
+   return (t.n>0?valid&ZERO:0)|(valid&POS)|(valid&NEG?(t.n%2===0?POS:NEG):0)
+ }
+ if(!t.b)return ANY;
+ const R=signs(t.b);
+ if(!R)return 0;
+ if(t.k==='powExpr')return A===POS?POS:ANY;
+ const B=t.k==='-'?reverseSigns(R):R;
+ if(t.k==='+'||t.k==='-'){
+   // Compare the [-1, 1] range of sine and cosine with an exact constant.
+   for(const [wave,other,flip] of [[t.a,t.b,t.k==='-'],[t.b,t.a,false]]){
+     if(wave.k!=='sin'&&wave.k!=='cos')continue;
+     const p=quadratic(other);
+     if(p&&!p[1]&&!p[2]&&absB(p[0])>=p[3]){
+       return ((p[0]>0n)!==flip?POS:NEG)|(absB(p[0])===p[3]?ZERO:0)
+     }
+   }
+   if((A&NEG&&B&POS)||(A&POS&&B&NEG))return ANY;
+   return ((A|B)&(NEG|POS))|(A&B&ZERO)
+ }
+ if(t.k==='/'&&B===ZERO)return 0;
+ const zero=(A&ZERO)||(t.k==='*'&&B&ZERO);
+ const plus=A&NEG&&B&NEG||A&POS&&B&POS;
+ const minus=A&NEG&&B&POS||A&POS&&B&NEG;
+ return (zero?ZERO:0)|(plus?POS:0)|(minus?NEG:0)
+}
+function diagnosis(t){
+ const mask=signs(t),q=quadratic(t);
+ // A lower bound handles a useful contrast to the introductory x² − cos(x).
+ if(t.k==='+'){
+   for(const [wave,other] of [[t.a,t.b],[t.b,t.a]]){
+     if(wave.k!=='cos'||wave.a.k!=='x')continue;
+     const poly=quadratic(other);
+     if(!poly)continue;
+     const [c,b,a,d]=poly,A=2n*a-d;
+     if(A>0n&&2n*A*(c+d)>b*b||A===0n&&b===0n&&c+d>0n)
+       return {title:'No real roots',note:'Since cos(x) ≥ 1 − x²/2, the whole expression stays positive.'}
+   }
+ }
+ if(!mask)return {title:'No real inputs',note:'The expression is undefined for every real x. Check the denominator, roots or logarithms.',block:true};
+ if(mask===ZERO)return {title:'Always zero',note:'Every allowed x gives zero. There is no single root to isolate by bisection.'};
+ if(!(mask&ZERO)){
+   let note=mask===POS?'The function is always positive where defined.':mask===NEG?'The function is always negative where defined.':'The function cannot equal zero where it is defined.';
+   if(q&&q[2])note='The discriminant b² − 4ac is negative. The graph misses the x‑axis.';
+   if(t.k==='/')note='The numerator cannot equal zero. A zero denominator is a break in the graph.';
+   return {title:'No real roots',note}
+ }
+ if(!(mask&POS)||!(mask&NEG)){
+   if(q&&q[2])return {title:'Repeated root',note:'The graph touches the x-axis without crossing it. You can test the root directly.'};
+   return {title:'No sign change',note:'The function stays on one side of zero. A root may exist, but opposite signs are impossible.'}
+ }
+ return null
+}
+// A trial search can offer a hint, never a mathematical proof.
+function quickCheck(tree){
+ let last=null,finite=false;
+ const positive=[0.000001,0.00001,0.0001,0.001,0.01,0.05,0.1,
+    ...Array.from({length:80},(_,i)=>(i+1)/4),25,50,100,250,500,1000,2500,5000,10000];
+ const xs=[...positive.map(x=>-x).reverse(),0,...positive];
+ for(const x of xs){
+   const y=valueOfTree(tree,x);
+   if(!Number.isFinite(y)||Math.abs(y)>1e12){last=null;continue}
+   finite=true;
+   if(y===0||last!==null&&!same(last.y,y)&&!issueFor(tree,last.x,x))return null;
+   last={x,y}
+ }
+ return finite?{title:'No sign change found',note:'The sample values showed no crossing. A root may still exist. Try your own values.'}:
+   {title:'Check the domain',note:'None of the sample inputs gave a plottable value. Check where the function is defined.'}
+}
+
+let caution=null,confirmedDraft=null;
 const intro='x^2-cos(x)';
 let source=intro,model=compileMath(source),lo=0,hi=1,qNo=1,isCustom=false,inDemo=true,expanded=false,dp=4;
 let state,undo=[],wrong=null,drag=null,task=0,placingMidpoint=false;
@@ -1468,13 +1721,14 @@ function outcome(){
  for(const [j,x] of [[0,a],[2,b],[1,m]]){
    if((state.seen[j]||(!inDemo&&j!==1))&&at(x)===0)return {kind:readPoint(x).exactZero?'exact':'numeric',x}
  }
+ if(!Number.isFinite(at(m))||Math.abs(at(m))>1e12)return {kind:'invalid'};
  if(rounded(a,dp)===rounded(b,dp))return {kind:'rounded',answer:rounded(a,dp)};
  if(state.rows.length>=44||Number(raw(a))===Number(raw(b)))return {kind:'limit'};
  return null
 }
 function correct(){
  const [a,m,b]=points();
- return !at(m)?'root':same(at(a),at(m))?'right':'left'
+ return at(m)===0?'root':same(at(a),at(m))?'right':'left'
 }
 function bisect(){
  if(outcome())return;
@@ -1496,7 +1750,7 @@ function stop(){
 }
 function reset(){
  stop();inDemo=true;
- const radians=cleanMath(source).includes('cos(');
+ const radians=/(sin|cos|tan|sec|csc|cot)(?:\(|x)/.test(cleanMath(source));
  if(radians)chooseAngle('rad');
  document.querySelectorAll('[data-angle="deg"]').forEach(b=>{b.disabled=radians;b.title=radians?'This equation uses radians.':''});
  updateModeLabel();expanded=false;showCurve=false;problemNote='';cache.clear();undo=[];
@@ -1507,7 +1761,7 @@ function reset(){
  restoreFunction();render()
 }
 function setQuestion(src,a,b){
- source=src;model=compileMath(src);lo=a;hi=b;reset()
+ source=src;model=compileMath(src);caution=isCustom?diagnosis(model):null;lo=a;hi=b;reset()
 }
 function newQuestion(){
  const presets=[[intro,0,1],['62-x^3-8x',3,4],['500-x^5-x',3,4],['x^3-x-2',1,2],['x^2-2',1,2],['5-x^2',2,3],['x^3+4',-2,-1],['x^2-3x-1',3,4],['x^3-2x-5',2,3],['x^2-4',1,3]];
@@ -1541,7 +1795,8 @@ function working(){
  const [a,m,b]=points(),end=outcome(),sym='<i>x</i>';
  let html;
  if(end){
-   if(end.kind==='limit')html='<small>Precision limit reached</small><span class="math">'+interval(a,b)+'</span>';
+   if(end.kind==='invalid')html='<small>Check the interval</small><span class="math">Cannot evaluate the midpoint</span>';
+   else if(end.kind==='limit')html='<small>Precision limit reached</small><span class="math">'+interval(a,b)+'</span>';
    else{
      const value=end.kind==='rounded'?num(end.answer):num(raw(end.x));
      const title=end.kind==='rounded'?'Root to '+dp+' decimal place'+(dp===1?'':'s'):end.kind==='exact'?'Exact root':'Numerical root';
@@ -1565,7 +1820,7 @@ function drawRecord(){
  $('empty').hidden=!!rows.length;
  const table=$('r-body').closest('.r-table');table.scrollTop=table.scrollHeight;
  const end=outcome();
- $('rounded').innerHTML='<div class="ends"><span><i>a</i> → '+num(rounded(state.a,dp))+'</span><span><i>b</i> → '+num(rounded(state.b,dp))+'</span></div>'+(end?(end.kind==='rounded'?'Both endpoints agree to '+dp+' d.p.':end.kind==='limit'?'No further reliable steps.':'The function has reached zero.'):'Stop when both endpoints round to the same value or we find a zero.');
+ $('rounded').innerHTML='<div class="ends"><span><i>a</i> → '+num(rounded(state.a,dp))+'</span><span><i>b</i> → '+num(rounded(state.b,dp))+'</span></div>'+(end?(end.kind==='rounded'?'Both endpoints agree to '+dp+' d.p.':['invalid','limit'].includes(end.kind)?'No further reliable steps.':'The function has reached zero.'):'Stop when both endpoints round to the same value or we find a zero.');
  $('finish').textContent='Finish to '+dp+' d.p.';$('finish').hidden=!!end
 }
 // Discovery is separate from bisection. No curve or preselected endpoints.
@@ -1590,7 +1845,9 @@ function trial(s){
  }
  if(!dec||dec.d>1000000n||Math.abs(x)>10000)return invalid('Choose a value from −10,000 to 10,000 with at most six decimal places.');
  const v=readPoint(fixed(x)),y=v.value;
- if(!Number.isFinite(y)||Math.abs(y)>1e12)return invalid('That value is undefined or too large to plot. Try a different value of x.');
+ if(!Number.isFinite(y)||Math.abs(y)>1e12||y!==0&&Math.abs(y)<1e-280)
+   return invalid('At x = '+num(x)+', the function is undefined or outside the calculator’s range. Try another x.');
+ if(y===0&&caution?.title==='No real roots')return invalid('This value rounds to zero. It is not a root. Try another x.');
  lastAns=pretty(y);resultShown=true;showScreen(lastAns,false);problemNote='';
  const already=state.tests.find(t=>t.x===x);
  if(!already){
@@ -1626,11 +1883,14 @@ function renderSearch(){
    note='Opposite signs bracket a root on this continuous curve. Try another point or find the midpoint.'
  }else if(rejected){
    title='Check continuity';value='A break is possible';
-   note='The signs differ, but the function may be undefined in between. Try a different interval.'
+   note='Opposite signs can occur across a break. Choose two points on one continuous part of the graph.'
+ }else if(caution){
+   title='Custom question';value=caution.title;note=caution.note
  }else if(last){
    title=tests.length===1?'First point':'Latest point';
    value='('+num(last.x)+', <strong>'+short(last.y)+'</strong>)';
-   note='<i>f</i>('+num(last.x)+') is <strong>'+signWord(last.y)+'</strong>. Try another <i>x</i> to find a '+(last.y>0?'negative':'positive')+' value.'
+   note=tests.length>1?'Same sign so far. A root may still lie between these points. Test another <i>x</i>.':
+     '<i>f</i>('+num(last.x)+') is <strong>'+signWord(last.y)+'</strong>. Try another <i>x</i> to find a '+(last.y>0?'negative':'positive')+' value.'
  }
  $('b-working').innerHTML='<small>'+title+'</small><span class="math">'+value+'</span>';
  $('b-instruction').innerHTML='<span>'+(problemNote||note)+'</span>';
@@ -1679,6 +1939,7 @@ function instruction(stage){
  const end=outcome(),[a,m,b]=points();
  if(end){
    if(end.kind==='rounded')return 'Both endpoints round to <strong>'+num(end.answer)+'</strong> at '+dp+' d.p. Every value in between rounds the same way.';
+   if(end.kind==='invalid')return 'The midpoint is undefined or outside the calculator’s range. Go back and try another interval.';
    if(end.kind==='limit')return 'The interval is too narrow for another reliable step. Choose fewer decimal places.';
    return end.kind==='exact'?'The midpoint gives zero. We found a root.':'The calculator gives zero at this precision. This is a numerical estimate.'
  }
@@ -1918,7 +2179,7 @@ function viewFor(w,h){
  // Begin close to the original position, then settle towards the centre.
  const bias=clamp((full.X(mid)-centered)*(.65/(step+1)), -usable*.12, usable*.12);
  const center=span>usable*.9?centered:clamp(centered+bias,left+span/2+4,right-span/2-4);
- const extreme=Math.max(Math.abs(at(a)),Math.abs(at(b)),Math.abs(at(m)));
+ const extreme=Math.max(Math.abs(at(a)),Math.abs(at(b)),Number.isFinite(at(m))?Math.abs(at(m)):0);
  const top=small?30:36,bottom=h-(small?34:40);
  // Use the available height while retaining a linear, zero-centred scale.
  const half=(bottom-top)/2;
@@ -2113,7 +2374,7 @@ function goBack(){
 function edit(){
  stop();render();drafting=true;
  $('editor').classList.add('customising');$('edit-area').hidden=false;mathInput.value=source;
- clearDraftError();$('editor').showModal();chooseField('math-input',0,mathInput.value.length)
+ toggleFunctions(false);clearDraftError();$('editor').showModal();chooseField('math-input',0,mathInput.value.length)
 }
 $('editor').addEventListener('close',()=>{drafting=false});
 $('custom').onclick=edit;$('problem-edit').onclick=edit;
@@ -2121,8 +2382,20 @@ $('cancel').onclick=()=>$('editor').close();
 document.querySelectorAll('dialog .dismiss').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('bound-form').onsubmit=e=>{
  e.preventDefault();const src=cleanMath(mathInput.value);
- try{const t=compileMath(src);if(!linearMath(t).includes('x'))throw Error('Include the variable x.')}
+ let tree;
+ try{tree=compileMath(src)}
  catch(err){return draftWarning('math-input',err.message,err.offset)}
+ if(confirmedDraft!==src){
+   const check=diagnosis(tree)||quickCheck(tree);
+   if(check){
+     const title=document.createElement('strong');title.textContent=check.title;
+     $('invalid').replaceChildren(title,document.createTextNode(check.note));
+     $('invalid').hidden=false;$('math-tip').hidden=true;toggleFunctions(false);
+     if(check.block){$('apply-function').disabled=true;return}
+     confirmedDraft=src;$('apply-function').textContent='Test anyway';return
+   }
+   if(!usesX(tree))return draftWarning('math-input','Include the variable x.')
+ }
  $('editor').close();if(src!==source){isCustom=true;setQuestion(src,0,1)}
 };
 $('reset').onclick=reset;$('another').onclick=newQuestion;
